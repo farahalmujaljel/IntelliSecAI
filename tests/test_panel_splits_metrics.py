@@ -22,6 +22,14 @@ class PanelSplitMetricTests(unittest.TestCase):
         self.assertTrue(validate_panel([row()])["valid"])
         self.assertFalse(validate_panel([row(), row()])["valid"])
         self.assertFalse(validate_panel([row(target="2025Q2")])["valid"])
+        cutoff = row()
+        cutoff.update({"feature_cutoff_utc": "2024-12-31T00:00:00Z", "latest_observation_utc": "2025-01-01T00:00:00Z"})
+        self.assertFalse(validate_panel([cutoff])["valid"])
+
+    def test_missing_target_is_preserved_as_valid_missingness(self):
+        missing = row()
+        missing["target_sand_percent"] = ""
+        self.assertTrue(validate_panel([missing])["valid"])
 
     def test_holdout_never_trains(self):
         rows = [row("a", "2022Q4", "2023Q1"), row("b", "2022Q4", "2023Q1"), row("a")]

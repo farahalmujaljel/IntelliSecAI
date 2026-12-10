@@ -6,6 +6,12 @@ from collections import Counter
 from pathlib import Path
 
 from .inventory import run_inventory
+from .geometry import import_roads
+from .satellite import inventory_pilot_scenes
+from .weather import plan_weather_requests, retrieve_weather_pilot
+from .experiments import run_experiments
+from .fixtures import create_synthetic_experiment
+from .reporting import build_reports
 from .io import load_config, read_csv, write_csv, write_json
 from .metrics import regression_metrics
 from .models import persistence, seasonal_naive
@@ -91,11 +97,49 @@ def evaluate(args: argparse.Namespace) -> int:
     return 0
 
 
+def roads(args: argparse.Namespace) -> int:
+    config, root = _config(args)
+    report = import_roads(config, root)
+    print(f"roads: {report['source_centerline_count']} centerlines, {report['derived_segment_count']} segments")
+    return 0
+
+
+def satellite(args: argparse.Namespace) -> int:
+    config, root = _config(args)
+    report = inventory_pilot_scenes(config, root)
+    print(f"satellite: {report['scene_count']} pilot scenes indexed")
+    return 0
+
+
+def weather_plan(args: argparse.Namespace) -> int:
+    config, root = _config(args)
+    report = plan_weather_requests(config, root)
+    print(f"weather: {report['unique_expected_grid_cells']} unique expected cells; {report['retrieval_status']}")
+    return 0
+
+
+def weather_retrieve(args: argparse.Namespace) -> int:
+    config, root = _config(args)
+    report = retrieve_weather_pilot(config, root)
+    print(f"weather retrieval: {report['status']}")
+    return 0
+
+
+def synthetic(args: argparse.Namespace) -> int:
+    config, root = _config(args)
+    panel, manifest = create_synthetic_experiment(config, root)
+    base = root / config["paths"]["outputs"] / "synthetic"
+    experiment = run_experiments(panel, manifest, base / "results", config, synthetic=True)
+    report = build_reports(base / "results" / "predictions.csv", base / "reporting", config["large_change_threshold_pp"], synthetic=True)
+    print(f"synthetic fixture: {experiment['prediction_count']} predictions, {report['metrics_rows']} metric rows")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="mheel")
     parser.add_argument("--config", default="configs/project.json")
     subparsers = parser.add_subparsers(dest="command", required=True)
-    for name, function in (("inventory", inventory), ("validate-panel", validate), ("split", split), ("evaluate", evaluate)):
+    for name, function in (("inventory", inventory), ("import-roads", roads), ("satellite-inventory", satellite), ("weather-plan", weather_plan), ("weather-retrieve", weather_retrieve), ("validate-panel", validate), ("split", split), ("evaluate", evaluate), ("synthetic-experiment", synthetic)):
         command = subparsers.add_parser(name)
         command.set_defaults(function=function)
     args = parser.parse_args(argv)

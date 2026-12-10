@@ -17,7 +17,21 @@
     "panel": "data/processed/panel.csv",
     "outputs": "outputs"
   },
+  "sources": {
+    "roads_drive_folder_id": "1Dw_tmiDAKgBzWXGghc6wnmp6Uu7-aFE8",
+    "roads_drive_folder_url": "https://drive.google.com/drive/u/0/folders/1Dw_tmiDAKgBzWXGghc6wnmp6Uu7-aFE8",
+    "roads": {
+      "batha_haradh": {"file_id": "1y4QnItx-MbKElMl2m7MPv30okMKyEmWj", "filename": "Haradh_Al_Batha_GeoJSON_2km_Study_Area.kmz"},
+      "ahsa_salwa": {"file_id": "1xNfbLtuJdQbYM0Wap_bYy_mrfBC0yKPz", "filename": "Al_Ahsa_Salwa_Route3_2km_Study_Area.kmz"},
+      "abqaiq_salasil": {"file_id": "1wf9Eq4tLCgK9Hjy2cirboq7B-1wLqWYj", "filename": "Abqaiq_Salasil_Route4_2km_Study_Area.kmz"},
+      "ahsa_riyadh": {"file_id": "10sVu1UKmVUzym6dsVm9cG9ogXlJlokpb", "filename": "Al_Ahsa_Riyadh_Route5_2km_Study_Area.kmz"}
+    },
+    "weather_dataset": "reanalysis-era5-land-timeseries",
+    "sentinel_stac": "https://stac.dataspace.copernicus.eu/v1",
+    "sentinel_collection": "sentinel-2-l2a"
+  },
   "geometry": {"segment_length_m": 1000, "buffer_each_side_m": 200},
+  "pilot": {"corridor_id": "abqaiq_salasil", "start": "2024-01-01", "end": "2024-06-30", "max_cloud_percent": 30},
   "target": {"version": "sand-rule-unfrozen", "minimum_valid_coverage": null},
   "forecast": {
     "issue_day_offset": 0,

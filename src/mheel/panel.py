@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from datetime import datetime
 from typing import Any
 
 from .quarters import next_quarter, parse_quarter
@@ -30,6 +31,10 @@ def validate_panel(rows: list[dict[str, str]]) -> dict[str, Any]:
                     upper = 1 if field == "valid_coverage" else 100
                     if not 0 <= number <= upper:
                         errors.append(f"row {index}: {field} outside [0,{upper}]")
+            cutoff = row.get("feature_cutoff_utc", "")
+            latest = row.get("latest_observation_utc", "")
+            if cutoff and latest and datetime.fromisoformat(latest.replace("Z", "+00:00")) > datetime.fromisoformat(cutoff.replace("Z", "+00:00")):
+                errors.append(f"row {index}: latest observation exceeds feature cutoff")
         except (KeyError, ValueError) as exc:
             errors.append(f"row {index}: {exc}")
     return {"valid": not errors, "row_count": len(rows), "errors": errors}

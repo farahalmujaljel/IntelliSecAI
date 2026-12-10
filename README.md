@@ -7,14 +7,18 @@ Reproducible pipeline for quarter-ahead forecasting of mapped sand cover along f
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -e '.[all]'
-.venv/bin/mheel inventory --config configs/project.json
-.venv/bin/mheel validate-panel --config configs/project.json
-.venv/bin/mheel split --config configs/project.json
-.venv/bin/mheel evaluate --config configs/project.json
+.venv/bin/mheel --config configs/project.json import-roads
+.venv/bin/mheel --config configs/project.json inventory
+.venv/bin/mheel --config configs/project.json satellite-inventory
+.venv/bin/mheel --config configs/project.json weather-plan
+.venv/bin/mheel --config configs/project.json synthetic-experiment
+.venv/bin/mheel --config configs/project.json validate-panel
+.venv/bin/mheel --config configs/project.json split
+.venv/bin/mheel --config configs/project.json evaluate
 .venv/bin/python -m pytest
 ```
 
-Run commands in order. Each writes an atomic JSON/CSV artifact beneath `outputs/`. With no source data, `inventory` succeeds and records the exact missing scope; downstream commands stop with a nonzero status and do not manufacture observations.
+Run commands in order. Research artifacts remain under `data/processed/` and ordinary `outputs/`; fixture artifacts are isolated under `outputs/synthetic/` and marked `synthetic_fixture_not_research`. Downstream research commands stop when real inputs are unavailable and do not manufacture observations.
 
 See [docs/runbook.md](docs/runbook.md), [docs/methods_and_limitations.md](docs/methods_and_limitations.md), and [docs/traceability.csv](docs/traceability.csv).
 
