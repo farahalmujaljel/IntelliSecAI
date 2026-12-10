@@ -1,0 +1,106 @@
+from __future__ import annotations
+
+import argparse
+import sys
+from collections import Counter
+from pathlib import Path
+
+from .inventory import run_inventory
+from .io import load_config, read_csv, write_csv, write_json
+from .metrics import regression_metrics
+from .models import persistence, seasonal_naive
+from .panel import validate_panel
+from .splits import build_loco_manifests
+
+
+def _config(args: argparse.Namespace):
+    return load_config(args.config)
+
+
+def inventory(args: argparse.Namespace) -> int:
+    config, root = _config(args)
+    report = run_inventory(config, root)
+    print(f"inventory: {report['status']} ({report['file_count']} files)")
+    return 0
+
+
+def validate(args: argparse.Namespace) -> int:
+    config, root = _config(args)
+    path = root / config["paths"]["panel"]
+    if not path.exists():
+        print(f"blocked: missing canonical panel {path}", file=sys.stderr)
+        return 2
+    report = validate_panel(read_csv(path))
+    write_json(root / config["paths"]["outputs"] / "qa" / "panel_validation.json", report)
+    print(f"panel: {'valid' if report['valid'] else 'invalid'} ({report['row_count']} rows)")
+    return 0 if report["valid"] else 1
+
+
+def split(args: argparse.Namespace) -> int:
+    config, root = _config(args)
+    path = root / config["paths"]["panel"]
+    if not path.exists():
+        print(f"blocked: missing canonical panel {path}", file=sys.stderr)
+        return 2
+    rows = read_csv(path)
+    validation = validate_panel(rows)
+    if not validation["valid"]:
+        print("blocked: panel validation failed", file=sys.stderr)
+        return 1
+    manifests = build_loco_manifests(rows, config)
+    fields = ["fold", "held_out_corridor", "corridor_id", "segment_id", "issue_quarter", "target_quarter", "role", "reason"]
+    output = root / config["paths"]["outputs"] / "splits"
+    write_csv(output / "loco_manifest.csv", manifests, fields)
+    counts = Counter((row["fold"], row["role"]) for row in manifests)
+    write_json(output / "counts.json", {f"{fold}:{role}": count for (fold, role), count in sorted(counts.items())})
+    print(f"split: wrote {len(manifests)} assignments")
+    return 0
+
+
+def evaluate(args: argparse.Namespace) -> int:
+    config, root = _config(args)
+    panel_path = root / config["paths"]["panel"]
+    manifest_path = root / config["paths"]["outputs"] / "splits" / "loco_manifest.csv"
+    if not panel_path.exists() or not manifest_path.exists():
+        print("blocked: validated panel and split manifest are required", file=sys.stderr)
+        return 2
+    rows = read_csv(panel_path)
+    manifest = read_csv(manifest_path)
+    test_keys = {(r["held_out_corridor"], r["corridor_id"], r["segment_id"], r["issue_quarter"]): r["fold"] for r in manifest if r["role"] == "test"}
+    seasonal = seasonal_naive(rows)
+    predictions = []
+    for row, seasonal_prediction in zip(rows, seasonal, strict=True):
+        key_base = (row["corridor_id"], row["segment_id"], row["issue_quarter"])
+        for held_out in (item["id"] for item in config["corridors"]):
+            fold = test_keys.get((held_out, *key_base))
+            observed = row.get("target_sand_percent", "")
+            if not fold or observed == "":
+                continue
+            for model, prediction in (("persistence", persistence(row)), ("seasonal_naive", seasonal_prediction)):
+                if prediction is not None:
+                    predictions.append({"fold": fold, "corridor_id": row["corridor_id"], "segment_id": row["segment_id"], "issue_quarter": row["issue_quarter"], "target_quarter": row["target_quarter"], "observed": observed, "model": model, "prediction": prediction, "error": prediction - float(observed)})
+    fields = ["fold", "corridor_id", "segment_id", "issue_quarter", "target_quarter", "observed", "model", "prediction", "error"]
+    output = root / config["paths"]["outputs"] / "results"
+    write_csv(output / "predictions.csv", predictions, fields)
+    metrics = {}
+    for model in sorted({p["model"] for p in predictions}):
+        chosen = [p for p in predictions if p["model"] == model]
+        metrics[model] = regression_metrics([float(p["observed"]) for p in chosen], [float(p["prediction"]) for p in chosen])
+    write_json(output / "baseline_metrics.json", metrics)
+    print(f"evaluate: wrote {len(predictions)} baseline predictions")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="mheel")
+    parser.add_argument("--config", default="configs/project.json")
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    for name, function in (("inventory", inventory), ("validate-panel", validate), ("split", split), ("evaluate", evaluate)):
+        command = subparsers.add_parser(name)
+        command.set_defaults(function=function)
+    args = parser.parse_args(argv)
+    return args.function(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

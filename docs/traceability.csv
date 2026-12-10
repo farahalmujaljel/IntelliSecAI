@@ -1,0 +1,16 @@
+requirement,owner,entry_point,expected_artifact,acceptance_check,status
+Source inventory and checksums,Farah/Raneem,mheel inventory,outputs/inventory/files.csv,Files hashed and missing groups explicit,implemented-smoke-tested
+Corridor-quarter inventory,Farah/Raneem,mheel inventory,outputs/inventory/corridor_quarter_status.csv,Four corridors x 20 quarters represented,implemented-smoke-tested
+Geometry and 1 km buffers,Farah,pending real-data adapter,data/processed/geometry.gpkg,Feature/ID/field/CRS QA,blocked-missing-approved-roads
+Quarterly Sentinel-2 composites,Farah,pending real-data adapter,data/interim/composites,Scene/SCL/coverage provenance,blocked-missing-imagery
+Annotation protocol,Alaa,docs/annotation_guide.md,review packets and adjudication log,Grouped split and required metadata,guide-implemented-labels-missing
+Frozen sand target,Aryam,mheel.targets,data/processed/targets.csv,Unknown excluded and low coverage missing,core-implemented-rule-unfrozen
+Independent mapping QA,Lina,pending labels,outputs/qa/mapping,Assessment labels never used for calibration,blocked-missing-assessment-labels
+ERA5-Land hourly features,Raneem,pending real-data adapter,data/processed/weather.csv,UTC hours/grid/units/request audited,blocked-missing-era5-data
+Canonical panel,Raneem,mheel validate-panel,outputs/qa/panel_validation.json,Unique keys exact next quarter and valid ranges,implemented-awaiting-data
+LOCO fold manifests,Raneem,mheel split,outputs/splits/loco_manifest.csv,Held-out corridor absent from fit/validation,implemented-tested
+Persistence and seasonal naive,Batool,mheel evaluate,outputs/results/predictions.csv,Row-level predictions and correct metrics,implemented-tested
+Linear regression and XGBoost ablation,Batool,pending frozen feature schema,versioned model artifacts,Training-only transforms and matched rows,blocked-missing-panel
+Error analysis and figures,Lina,pending predictions,outputs/figures,Derived from saved real predictions,blocked-missing-results
+Independent rerun,Raneem,docs/runbook.md,rerun comparison report,Keys metrics and predictions within tolerance,blocked-no-real-run
+
