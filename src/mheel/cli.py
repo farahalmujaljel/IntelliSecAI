@@ -12,6 +12,7 @@ from .weather import plan_weather_requests, retrieve_weather_pilot
 from .experiments import run_experiments
 from .fixtures import create_synthetic_experiment
 from .reporting import build_reports
+from .provider_access import check_cds, check_cdse
 from .io import load_config, read_csv, write_csv, write_json
 from .metrics import regression_metrics
 from .models import persistence, seasonal_naive
@@ -135,11 +136,19 @@ def synthetic(args: argparse.Namespace) -> int:
     return 0
 
 
+def access_check(args: argparse.Namespace) -> int:
+    config, root = _config(args)
+    cdse = check_cdse(config, root)
+    cds = check_cds(config, root)
+    print(f"CDSE: {cdse['status']}; CDS: {cds['status']}")
+    return 0 if cdse["status"] == cds["status"] == "sample_verified" else 2
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="mheel")
     parser.add_argument("--config", default="configs/project.json")
     subparsers = parser.add_subparsers(dest="command", required=True)
-    for name, function in (("inventory", inventory), ("import-roads", roads), ("satellite-inventory", satellite), ("weather-plan", weather_plan), ("weather-retrieve", weather_retrieve), ("validate-panel", validate), ("split", split), ("evaluate", evaluate), ("synthetic-experiment", synthetic)):
+    for name, function in (("inventory", inventory), ("import-roads", roads), ("satellite-inventory", satellite), ("weather-plan", weather_plan), ("weather-retrieve", weather_retrieve), ("access-check", access_check), ("validate-panel", validate), ("split", split), ("evaluate", evaluate), ("synthetic-experiment", synthetic)):
         command = subparsers.add_parser(name)
         command.set_defaults(function=function)
     args = parser.parse_args(argv)

@@ -11,6 +11,7 @@ python3 -m venv .venv
 .venv/bin/mheel --config configs/project.json inventory
 .venv/bin/mheel --config configs/project.json satellite-inventory
 .venv/bin/mheel --config configs/project.json weather-plan
+.venv/bin/mheel --config configs/project.json access-check
 .venv/bin/mheel --config configs/project.json synthetic-experiment
 .venv/bin/mheel --config configs/project.json validate-panel
 .venv/bin/mheel --config configs/project.json split

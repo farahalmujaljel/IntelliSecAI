@@ -3,10 +3,12 @@ Source inventory and checksums,Farah/Raneem,mheel inventory,outputs/inventory/fi
 Corridor-part-quarter inventory,Farah/Raneem,mheel inventory,outputs/inventory/corridor_quarter_status.csv,Four corridors x 20 quarters with stage statuses,implemented-real-road-and-pilot-metadata-status
 Geometry and 1 km buffers,Farah,mheel import-roads,data/processed/geometry.gpkg,Feature/ID/field/CRS QA,real-source-import-verified-789-segments
 Quarterly Sentinel-2 composites,Farah,mheel satellite-inventory,data/interim/composites,Scene/SCL/coverage provenance,metadata-real-53-scenes-pixels-blocked-credentials
+CDSE minimal access check,Farah,mheel access-check,outputs/access/cdse.json,1 KiB range from B04 B08 B11 and SCL,implemented-blocked-no-S3-credentials
 Annotation protocol and packet,Alaa,docs/annotation_guide.md,data/raw/annotations/review_packets/pilot_reference_review_packet.csv,Grouped split and required metadata,real-scenes-packet-exported-human-labels-missing
 Frozen sand target,Aryam,mheel.imagery and mheel.targets,data/processed/targets.csv,Unknown excluded and low coverage missing,implemented-fixture-tested-rule-provisional
 Independent mapping QA,Lina,pending completed labels,outputs/qa/mapping,Assessment labels never used for calibration,blocked-human-assessment-labels
 ERA5-Land request points,Raneem,mheel weather-plan,outputs/weather/segment_grid_lookup.csv,Requested coordinates and expected cells explicit,implemented-real-geometry-91-cells
+CDS minimal access check,Raneem,mheel access-check,outputs/access/cds.json,One day one cell with coordinates units and 24 UTC hours,implemented-blocked-no-CDS-token
 ERA5-Land hourly features,Raneem,mheel weather-retrieve,data/processed/weather.csv,UTC hours/grid/units/request audited,blocked-CDS-token-and-terms
 Canonical panel,Raneem,mheel validate-panel,outputs/qa/panel_validation.json,Unique keys exact next quarter cutoff and valid ranges,implemented-tested-awaiting-real-target-weather
 LOCO fold manifests,Raneem,mheel split,outputs/splits/loco_manifest.csv,Held-out corridor absent from fit/validation,implemented-tested
