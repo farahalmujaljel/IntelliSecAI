@@ -27,6 +27,10 @@ The bounded queue runs with `.venv/bin/python scripts/run_bounded_schedule.py --
 
 The uncached Abqaiq–Salasil 2025Q1 proof staged 270,013,440 bytes in 860 seconds, approximately 0.30 MiB/s with decode and validation included. It retained a 42,494-byte lossless crop plus a 7,181-byte checkpoint. The offline raster matched the reopened crop, and only the staged assets for that scene were reclaimed. See `outputs/satellite/bounded_archive_review/abqaiq_salasil-s0001/2025Q1/staging_measurement.json`. The archive queue started with Al-Ahsa–Salwa 2021Q1 as the first lag quarter.
 
+Archive segment ordering prefers the largest count of validated weather quarters with every modeled weather feature, with stable segment ID as a tie-breaker. This orders work without changing archive scope or the catalogue filter. The first queued Al-Ahsa–Salwa segment is `ahsa_salwa-s0001`, which has all 20 weather quarters. Run `.venv/bin/python scripts/audit_archive_first_pass.py --start-epoch 1796979865` to refresh observed output rates and the catalogue/weather ceiling. One fixed segment per corridor can supply at most 30 train, 12 validation and four test rows per fold under the current dates. This ceiling assumes complete usable composites and the four held-out rows are repeated observations of one segment.
+
+Use `--share-scenes` with bounded staging and at least two segments for native product fan-out within one corridor-quarter. One existing cached Abqaiq–Salasil product produced two verified aligned crops without new downloads. Staged inputs are kept through all requested crop checkpoints before reclamation. The regression fixture checks shared-stage retention and verifies that existing cache files are preserved.
+
 ## Human target handoff
 
 Use the [annotation guide](annotation_guide.md). Return a reviewed CSV with sample ID, group, split, dated reference source, evidence type, label, confidence and annotator. Stage it with `.venv/bin/python scripts/import_reference_labels.py REVIEWED.csv outputs/qa/reference_development`. Reserve independent groups for assessment.

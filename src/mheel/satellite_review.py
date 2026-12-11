@@ -69,7 +69,8 @@ def build_satellite_review(config, root, limit=None, quick_q2=False, archive_bat
         audits.append(audit)
         try:
             quarter = (int(row["acquisition_utc"][5:7]) - 1) // 3 + 1
-            stage = review / "_stage" / scene
+            shared_stage = archive_batch.get("shared_stage") if archive_batch else None
+            stage = shared_stage if shared_stage is not None else review / "_stage" / scene
             crop = review / "crops" / f"{scene}.npz"
             checkpoint = crop.with_suffix(".json")
             if budget and checkpoint.exists():
@@ -81,7 +82,7 @@ def build_satellite_review(config, root, limit=None, quick_q2=False, archive_bat
                 audit.update(saved["audit"], resumed_from_crop=True)
                 for asset in audit["assets"].values():
                     candidate = root / asset["asset"]
-                    if asset.get("temporary_stage") and candidate.parent == stage:
+                    if not shared_stage and asset.get("temporary_stage") and candidate.parent == stage:
                         candidate.unlink(missing_ok=True)
                 write_json(review / "scene_audit.json", audits)
                 continue
@@ -102,7 +103,10 @@ def build_satellite_review(config, root, limit=None, quick_q2=False, archive_bat
             audit.update(product_uuid=product, assets={})
             assets = {}
             staged = []
-            peak = sum(path.stat().st_size for path in (review / "_stage").glob("*/*") if path.is_file()) if budget else 0
+            peak = 0
+            if budget:
+                staged_files = stage.glob("*") if shared_stage else (review / "_stage").glob("*/*")
+                peak = sum(path.stat().st_size for path in staged_files if path.is_file())
             for band in (*BANDS, "product_metadata"):
                 href = item["assets"][band]["href"]
                 target = cache / product / Path(href).name
@@ -172,15 +176,20 @@ def build_satellite_review(config, root, limit=None, quick_q2=False, archive_bat
                 audit.update(crop=str(crop.relative_to(root)), crop_sha256=sha256(crop), peak_stage_bytes=peak,
                              native_source_bytes=sum(path.stat().st_size for path in assets.values()))
                 write_json(checkpoint, {"settings": settings, "crop_sha256": audit["crop_sha256"], "audit": audit})
-                for target in staged:
-                    target.unlink()
+                if not shared_stage:
+                    for target in staged:
+                        target.unlink()
                 if archive_batch.get("checkpoint_only"):
-                    write_json(review / "scene_audit.json", audits)
+                    write_json(review / "crop_attempt_audit.json", audits)
                     return []
             scenes[quarter].append((scene, bands, valid))
         except Exception as exc:
             audit.update(status="failed", error_type=type(exc).__name__)
-        write_json(review / "scene_audit.json", audits)
+        audit_name = "crop_attempt_audit.json" if archive_batch and archive_batch.get("checkpoint_only") else "scene_audit.json"
+        write_json(review / audit_name, audits)
+
+    if archive_batch and archive_batch.get("checkpoint_only"):
+        return []
 
     from matplotlib import image
 

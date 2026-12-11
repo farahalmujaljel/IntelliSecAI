@@ -261,7 +261,7 @@ def satellite_archive_batch(args: argparse.Namespace) -> int:
     count = run_archive_batch(config, root, args.corridor, args.quarter,
                               segment_limit=args.segments, scene_limit=args.scenes,
                               stage_bytes=args.stage_mib * 1024**2 if args.stage_mib else None,
-                              checkpoint_only=args.checkpoint_only)
+                              checkpoint_only=args.checkpoint_only, share_scenes=args.share_scenes)
     print(f"archive review: attempted {count} segment-quarter batches")
     return 0
 
@@ -289,6 +289,7 @@ def main(argv: list[str] | None = None) -> int:
     batch.add_argument("--scenes", type=int)
     batch.add_argument("--stage-mib", type=int, help="cap temporary native bytes and retain verified lossless crops")
     batch.add_argument("--checkpoint-only", action="store_true", help="stop after committing a new lossless crop")
+    batch.add_argument("--share-scenes", action="store_true", help="retain each staged product through all selected buffer crops")
     batch.set_defaults(function=satellite_archive_batch)
     pilot = subparsers.add_parser("pilot-forecast")
     pilot.add_argument("--full-only", action="store_true", help="require all catalogue scenes for both quarters")
