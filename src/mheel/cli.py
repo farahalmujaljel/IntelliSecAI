@@ -13,6 +13,7 @@ from .experiments import run_experiments
 from .fixtures import create_synthetic_experiment
 from .reporting import build_reports
 from .provider_access import check_cds, check_cdse
+from .weather_archive import run_weather_archive
 from .io import load_config, read_csv, write_csv, write_json
 from .metrics import regression_metrics
 from .models import persistence, seasonal_naive
@@ -143,6 +144,13 @@ def weather_aggregate(args: argparse.Namespace) -> int:
     return 0
 
 
+def weather_archive(args: argparse.Namespace) -> int:
+    config, root = _config(args)
+    report = run_weather_archive(config, root, limit=args.limit)
+    print(f"weather archive: {report['row_count']} segment-quarter rows")
+    return 2 if any(batch["status"] != "validated" for batch in report["batches"]) else 0
+
+
 def access_check(args: argparse.Namespace) -> int:
     config, root = _config(args)
     cdse = check_cdse(config, root)
@@ -156,6 +164,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--config", default="configs/project.json")
     subparsers = parser.add_subparsers(dest="command", required=True)
     subparsers.add_parser("weather-aggregate").set_defaults(function=weather_aggregate)
+    archive = subparsers.add_parser("weather-archive")
+    archive.add_argument("--limit", type=int, default=0, help="maximum new CDS requests this run")
+    archive.set_defaults(function=weather_archive)
     for name, function in (("inventory", inventory), ("import-roads", roads), ("satellite-inventory", satellite), ("weather-plan", weather_plan), ("weather-retrieve", weather_retrieve), ("access-check", access_check), ("validate-panel", validate), ("split", split), ("evaluate", evaluate), ("synthetic-experiment", synthetic)):
         command = subparsers.add_parser(name)
         command.set_defaults(function=function)

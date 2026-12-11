@@ -52,6 +52,8 @@ The current `weather-retrieve` command retrieves the bounded seven-cell 2024 Q1â
 
 Run `mheel weather-aggregate` to rebuild `data/processed/weather.csv` from verified pilot archives. Join on corridor, segment and issue quarter. The Q1 issue uses timestamps through March 31 at 23:00 UTC. The Q2 rows are for the Q2 issue. Both use the retrospective availability assumption in the project configuration.
 
+Run `mheel weather-archive --limit 10` repeatedly for the four-corridor archive. The limit caps new CDS requests per run. Completed downloads are validated again on each run and the seven pilot inputs are reused for their covered dates. Omit the limit flag to rebuild coverage offline. Exit code 2 indicates remaining missing or failed batches. Review `outputs/weather/archive_report.json` and `outputs/weather/archive_coverage.csv`. Full-study features are written to `data/processed/weather_archive.csv`.
+
 Each command reads immutable inputs and replaces only its named output atomically. Cache keys for future raster/weather stages must include input hashes, configuration version, mapping target version and code revision. Never mix target versions in one experiment.
 
 ## Status language
