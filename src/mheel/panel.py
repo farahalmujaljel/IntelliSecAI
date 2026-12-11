@@ -59,7 +59,7 @@ def assemble_panel(targets, weather, version):
         output.append({
             "data_status": "research", "target_version": version,
             "corridor_id": corridor, "segment_id": segment, "issue_quarter": quarter,
-            "target_quarter": following, "feature_cutoff_utc": cutoff.isoformat(),
+            "target_quarter": following, "lag_quarter": previous, "feature_cutoff_utc": cutoff.isoformat(),
             "latest_observation_utc": max(timestamps).isoformat(),
             "sand_percent": observed["sand_percent"] if eligible else "",
             "target_sand_percent": subsequent.get("sand_percent", "") if subsequent.get("qa_status") == "eligible" else "",

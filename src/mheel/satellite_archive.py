@@ -1,5 +1,6 @@
 """Bounded segment-quarter jobs backed by the verified STAC inventory."""
 from collections import defaultdict
+from contextlib import ExitStack
 from datetime import date
 import fcntl
 import json
@@ -46,8 +47,18 @@ def run_archive_batch(config, root, corridor, quarter, *, segment_limit=1, scene
     if share_scenes:
         if not stage_bytes or checkpoint_only or segment_limit < 2:
             raise ValueError("shared scene trial requires bounded staging and at least two segments")
-        return _shared_batch(config, root, output / folder, corridor, quarter, dates, ordered[:segment_limit],
-                             by_segment, scene_limit, stage_bytes)
+        selected = ordered[:segment_limit]
+        with ExitStack() as locks:
+            for segment in sorted(selected):
+                directory = output / folder / segment / quarter
+                directory.mkdir(parents=True, exist_ok=True)
+                lock = locks.enter_context((directory / ".writer.lock").open("a"))
+                try:
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    return 0
+            return _shared_batch(config, root, output / folder, corridor, quarter, dates, selected,
+                                 by_segment, scene_limit, stage_bytes)
     rows = []
     processed = 0
     for segment in ordered:

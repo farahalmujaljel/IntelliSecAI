@@ -28,6 +28,17 @@ def main():
     assert np.allclose(predictions.loc[predictions.model == "persistence", "prediction"],
                        predictions.loc[predictions.model == "persistence", "sand_percent"])
     panel = pd.read_csv(args.panel)
+    manifest_rows = pd.read_csv(args.split)
+    from mheel.experiments import CORE_NUMERIC, WEATHER_NUMERIC
+    matched = manifest_rows.merge(panel, on=keys, how="left", validate="many_to_one").dropna(
+        subset=["target_sand_percent", *CORE_NUMERIC, *WEATHER_NUMERIC]
+    )
+    for fold, entry in manifest["folds"].items():
+        for role, saved_count in entry["counts"].items():
+            group = matched[(matched.fold == fold) & (matched.role == role)]
+            assert len(group) == saved_count
+            if "unique_segments" in entry:
+                assert len(group[["corridor_id", "segment_id"]].drop_duplicates()) == entry["unique_segments"][role]
     checked = 0
     for record in json.loads((args.results / "model_artifacts.json").read_text()):
         path = args.results / record["artifact"]

@@ -57,9 +57,12 @@ def run_experiments(panel_path: Path, manifest_path: Path, output: Path, config:
     for fold in sorted(manifest.fold.unique()):
         fold_data = matched[matched.fold == fold]
         train, validation, test = (fold_data[fold_data.role == role] for role in ("train", "validation", "test"))
+        unique_segments = {role: frame[["corridor_id", "segment_id"]].drop_duplicates().shape[0]
+                           for role, frame in (("train", train), ("validation", validation), ("test", test))}
         if train.empty or validation.empty or test.empty or (
                 exploratory and (len(train) < 12 or len(validation) < 4 or len(test) < 4)):
-            frozen["folds"][fold] = {"status": "ineligible", "counts": {"train": len(train), "validation": len(validation), "test": len(test)}}
+            frozen["folds"][fold] = {"status": "ineligible", "counts": {"train": len(train), "validation": len(validation), "test": len(test)},
+                                     "unique_segments": unique_segments}
             continue
         selected: dict[str, Any] = {}
         specifications = {
@@ -79,7 +82,8 @@ def run_experiments(panel_path: Path, manifest_path: Path, output: Path, config:
                     best_score, best_params, best_model = score, params, model
             fitted[name] = (best_model, features)
             selected[name] = {"validation_mae_pp": best_score, "parameters": best_params or {"estimator": "ordinary_least_squares"}, "features": features}
-        frozen["folds"][fold] = {"status": "frozen", "counts": {"train": len(train), "validation": len(validation), "test": len(test)}, "selected": selected}
+        frozen["folds"][fold] = {"status": "frozen", "counts": {"train": len(train), "validation": len(validation), "test": len(test)},
+                                 "unique_segments": unique_segments, "selected": selected}
         holdouts.append((fold, fitted, test))
     output.mkdir(parents=True, exist_ok=True)
     write_json(output / "frozen_run_manifest.json", frozen)

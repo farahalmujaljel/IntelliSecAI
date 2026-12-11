@@ -11,7 +11,10 @@ def main():
     parser = ArgumentParser()
     parser.add_argument("--verify-scene", required=True, help="repository-relative uncached test checkpoint JSON")
     parser.add_argument("--limit", type=int, default=80)
+    parser.add_argument("--segments", type=int, default=1, help="buffer count per quarter; values above one use shared scenes")
     args = parser.parse_args()
+    if args.segments < 1:
+        parser.error("--segments must be positive")
     config, root = load_config("configs/project.json")
     outputs = root / config["paths"]["outputs"]
     satellite = outputs / "satellite"
@@ -34,20 +37,23 @@ def main():
     for row in read_csv(satellite / "bounded_archive_schedule.csv")[:args.limit]:
         corridor, quarter = row["corridor_id"], row["quarter"]
         key = f"{corridor}/{quarter}"
-        if status.get(key) == "complete":
+        summary = satellite / "bounded_archive_review" / f"{corridor}_{quarter}_checkpoint.csv"
+        def finished():
+            return summary.exists() and sum(item["status"] == "complete" for item in read_csv(summary)) >= args.segments
+
+        if status.get(key) == "complete" and finished():
             continue
         status[key] = "running"
         write_json(status_path, status)
-        summary = satellite / "bounded_archive_review" / f"{corridor}_{quarter}_checkpoint.csv"
-        complete = summary.exists() and any(item["status"] == "complete" for item in read_csv(summary))
+        complete = finished()
         for _ in range(2):
             if complete:
                 break
-            result = subprocess.run([*command, "satellite-archive-batch", corridor, quarter,
-                                     "--stage-mib", "400", "--segments", "1"], cwd=root)
-            complete = result.returncode == 0 and summary.exists() and any(
-                item["status"] == "complete" for item in read_csv(summary)
-            )
+            options = ["--stage-mib", "400", "--segments", str(args.segments)]
+            if args.segments > 1:
+                options.append("--share-scenes")
+            result = subprocess.run([*command, "satellite-archive-batch", corridor, quarter, *options], cwd=root)
+            complete = result.returncode == 0 and finished()
         status[key] = "complete" if complete else "retryable_partial_or_failed"
         write_json(status_path, status)
         if complete:
