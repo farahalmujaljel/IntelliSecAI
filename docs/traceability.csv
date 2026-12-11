@@ -8,8 +8,8 @@ Annotation protocol and packet,Alaa,docs/annotation_guide.md,data/raw/annotation
 Frozen sand target,Aryam,mheel.imagery and mheel.targets,data/processed/targets.csv,Unknown excluded and low coverage missing,implemented-fixture-tested-rule-provisional
 Independent mapping QA,Lina,pending completed labels,outputs/qa/mapping,Assessment labels never used for calibration,blocked-human-assessment-labels
 ERA5-Land request points,Raneem,mheel weather-plan,outputs/weather/segment_grid_lookup.csv,Requested coordinates and expected cells explicit,implemented-real-geometry-91-cells
-CDS minimal access check,Raneem,mheel access-check,outputs/access/cds.json,One day one cell with coordinates units and 24 UTC hours,implemented-blocked-no-CDS-token
-ERA5-Land hourly features,Raneem,mheel weather-retrieve,data/processed/weather.csv,UTC hours/grid/units/request audited,blocked-CDS-token-and-terms
+CDS minimal access check,Raneem,mheel access-check,outputs/access/cds.json,One day one cell with coordinates units and 24 UTC hours,verified-real-sample-2026-12-11-valid-time-normalized-24-hours-120-values
+ERA5-Land pilot weather features,Raneem,mheel weather-aggregate,data/processed/weather.csv,Verified cell join and issue-quarter UTC cutoff,real-seven-cells-47-segments-94-segment-quarter-rows
 Canonical panel,Raneem,mheel validate-panel,outputs/qa/panel_validation.json,Unique keys exact next quarter cutoff and valid ranges,implemented-tested-awaiting-real-target-weather
 LOCO fold manifests,Raneem,mheel split,outputs/splits/loco_manifest.csv,Held-out corridor absent from fit/validation,implemented-tested
 Persistence and seasonal naive,Batool,mheel evaluate,outputs/results/predictions.csv,Row-level predictions and correct metrics,implemented-tested-awaiting-real-panel

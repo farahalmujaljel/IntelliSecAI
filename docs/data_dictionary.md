@@ -20,3 +20,5 @@ Required fields:
 
 Percentages use 0–100; fractions use 0–1. Blank means missing. Zero is an observation, never a missing-value code. The key is `(target_version, corridor_id, segment_id, issue_quarter)`.
 
+ERA5-Land NetCDF inputs may expose `time` or `valid_time`; both are normalized to the internal UTC field `time` only after strict payload validation. For `reanalysis-era5-land-timeseries`, `tp` is already de-accumulated to hourly depth in metres. `weather_rainfall_sum_m` is therefore the sum of validated hourly `tp` values over the feature period, with no filling or second de-accumulation.
+

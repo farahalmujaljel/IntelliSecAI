@@ -6,11 +6,11 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
-from zipfile import ZipFile, is_zipfile
 
 import requests
 
 from .io import sha256, write_json
+from .weather import WeatherValidationError, validate_netcdf_payload
 
 
 def _configured_cds() -> bool:
@@ -52,54 +52,20 @@ def check_cds(config: dict[str, Any], root: Path) -> dict[str, Any]:
     }
     target = root / config["paths"]["weather"] / "access_check" / "era5land_20240101_25.9_49.7.zip"
     target.parent.mkdir(parents=True, exist_ok=True)
+    request_submitted = not target.exists()
     try:
-        if not target.exists():
+        if request_submitted:
             cdsapi.Client().retrieve(config["sources"]["weather_dataset"], request, str(target))
-        audit = _audit_netcdf_payload(target)
-        result.update({"status": "sample_verified", "retrieval_attempted": True, "request": request, "artifact": str(target.relative_to(root)), "sha256": sha256(target), **audit})
+        audit, _ = validate_netcdf_payload(
+            target, start="2024-01-01", end="2024-01-01", latitude=25.9, longitude=49.7
+        )
+        result.update({"status": "sample_verified", "retrieval_attempted": request_submitted, "existing_artifact_reused": not request_submitted, "request": request, "artifact": str(target.relative_to(root)), "sha256": sha256(target), **audit})
+    except WeatherValidationError as exc:
+        result.update({"status": "sample_validation_failed", "retrieval_attempted": request_submitted, "existing_artifact_reused": not request_submitted, "request": request, "artifact": str(target.relative_to(root)), "sha256": sha256(target), **exc.audit})
     except Exception as exc:
-        result.update({"status": "retrieval_failed", "retrieval_attempted": True, "error_type": type(exc).__name__, "error_summary": _safe_error(exc)})
+        result.update({"status": "retrieval_failed", "retrieval_attempted": request_submitted, "existing_artifact_reused": not request_submitted, "error_type": type(exc).__name__, "error_summary": _safe_error(exc)})
     write_json(output / "cds.json", result)
     return result
-
-
-def _audit_netcdf_payload(path: Path) -> dict[str, Any]:
-    import xarray as xr
-
-    members: list[tuple[str, bytes | None]] = []
-    if is_zipfile(path):
-        with ZipFile(path) as archive:
-            for name in archive.namelist():
-                if name.endswith((".nc", ".netcdf")):
-                    members.append((name, archive.read(name)))
-    else:
-        members.append((path.name, None))
-    variables: dict[str, Any] = {}
-    coordinates: dict[str, list[float]] = {}
-    times = []
-    import tempfile
-    for name, content in members:
-        if content is None:
-            dataset_path = path
-            temporary = None
-        else:
-            handle = tempfile.NamedTemporaryFile(suffix=".nc", delete=False)
-            handle.write(content); handle.close()
-            dataset_path = Path(handle.name); temporary = dataset_path
-        try:
-            with xr.open_dataset(dataset_path) as dataset:
-                for variable in dataset.data_vars:
-                    variables[variable] = {"units": dataset[variable].attrs.get("units"), "long_name": dataset[variable].attrs.get("long_name")}
-                for coordinate in ("latitude", "longitude"):
-                    if coordinate in dataset.coords:
-                        coordinates[coordinate] = [float(value) for value in dataset[coordinate].values.reshape(-1)]
-                if "time" in dataset.coords:
-                    times.extend(str(value) for value in dataset.time.values.reshape(-1))
-        finally:
-            if temporary is not None:
-                temporary.unlink(missing_ok=True)
-    unique_times = sorted(set(times))
-    return {"netcdf_members": [name for name, _ in members], "returned_coordinates": coordinates, "variables": variables, "hour_count": len(unique_times), "first_time": unique_times[0] if unique_times else None, "last_time": unique_times[-1] if unique_times else None, "timestamps_unique": len(times) == len(unique_times)}
 
 
 def check_cdse(config: dict[str, Any], root: Path) -> dict[str, Any]:

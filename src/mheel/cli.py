@@ -8,7 +8,7 @@ from pathlib import Path
 from .inventory import run_inventory
 from .geometry import import_roads
 from .satellite import inventory_pilot_scenes
-from .weather import plan_weather_requests, retrieve_weather_pilot
+from .weather import aggregate_weather_pilot, plan_weather_requests, retrieve_weather_pilot
 from .experiments import run_experiments
 from .fixtures import create_synthetic_experiment
 from .reporting import build_reports
@@ -136,6 +136,13 @@ def synthetic(args: argparse.Namespace) -> int:
     return 0
 
 
+def weather_aggregate(args: argparse.Namespace) -> int:
+    config, root = _config(args)
+    count = aggregate_weather_pilot(config, root)
+    print(f"weather aggregation: {count} segment-quarter rows")
+    return 0
+
+
 def access_check(args: argparse.Namespace) -> int:
     config, root = _config(args)
     cdse = check_cdse(config, root)
@@ -148,6 +155,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="mheel")
     parser.add_argument("--config", default="configs/project.json")
     subparsers = parser.add_subparsers(dest="command", required=True)
+    subparsers.add_parser("weather-aggregate").set_defaults(function=weather_aggregate)
     for name, function in (("inventory", inventory), ("import-roads", roads), ("satellite-inventory", satellite), ("weather-plan", weather_plan), ("weather-retrieve", weather_retrieve), ("access-check", access_check), ("validate-panel", validate), ("split", split), ("evaluate", evaluate), ("synthetic-experiment", synthetic)):
         command = subparsers.add_parser(name)
         command.set_defaults(function=function)
