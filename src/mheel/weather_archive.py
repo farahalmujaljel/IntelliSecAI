@@ -11,7 +11,7 @@ from .quarters import next_quarter
 from .weather import VARIABLES, _grid, aggregate_weather, validate_netcdf_payload
 
 
-def run_weather_archive(config: dict, root: Path, *, limit: int = 0) -> dict:
+def run_weather_archive(config: dict, root: Path, *, limit: int = 0, snapshot: bool = False) -> dict:
     output = root / config["paths"]["outputs"] / "weather"
     raw = root / config["paths"]["weather"] / "archive"
     raw.mkdir(parents=True, exist_ok=True)
@@ -112,10 +112,12 @@ def run_weather_archive(config: dict, root: Path, *, limit: int = 0) -> dict:
                     rows.append({**{key: row[key] for key in ("corridor_id", "segment_id", "grid_cell_id")}, **values})
             counts["missing" if not available else "complete" if available == len(members) else "partial"] += 1
         coverage.append({"corridor_id": corridor, "segments": len(members), **counts})
-    write_csv(output / "archive_coverage.csv", coverage, list(coverage[0]))
+    destination = output / "snapshot" if snapshot else output
+    write_csv(destination / "archive_coverage.csv", coverage, list(coverage[0]))
     if rows:
-        write_csv(root / "data/processed/weather_archive.csv", rows, list(rows[0]))
+        feature_path = destination / "weather_archive.csv" if snapshot else root / "data/processed/weather_archive.csv"
+        write_csv(feature_path, rows, list(rows[0]))
     result = {"row_count": len(rows), "coverage": coverage, "batches": batches,
               "availability_assumption": config["forecast"]["retrospective_availability_assumption"]}
-    write_json(output / "archive_report.json", result)
+    write_json(destination / "archive_report.json", result)
     return result

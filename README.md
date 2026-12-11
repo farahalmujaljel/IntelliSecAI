@@ -23,3 +23,5 @@ Run commands in order. Research artifacts remain under `data/processed/` and ord
 
 See [docs/runbook.md](docs/runbook.md), [docs/methods_and_limitations.md](docs/methods_and_limitations.md), and [docs/traceability.csv](docs/traceability.csv).
 
+Current research gates and resume commands are tracked in the [study execution checklist](docs/study_execution_checklist.md). The [manuscript source](docs/manuscript.tex) records the methods and available evidence while evaluation is pending.
+

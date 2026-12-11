@@ -146,7 +146,7 @@ def weather_aggregate(args: argparse.Namespace) -> int:
 
 def weather_archive(args: argparse.Namespace) -> int:
     config, root = _config(args)
-    report = run_weather_archive(config, root, limit=args.limit)
+    report = run_weather_archive(config, root, limit=0 if args.snapshot else args.limit, snapshot=args.snapshot)
     print(f"weather archive: {report['row_count']} segment-quarter rows")
     return 2 if any(batch["status"] != "validated" for batch in report["batches"]) else 0
 
@@ -175,6 +175,7 @@ def main(argv: list[str] | None = None) -> int:
     subparsers.add_parser("weather-aggregate").set_defaults(function=weather_aggregate)
     archive = subparsers.add_parser("weather-archive")
     archive.add_argument("--limit", type=int, default=0, help="maximum new CDS requests this run")
+    archive.add_argument("--snapshot", action="store_true", help="audit cached data into a separate output directory")
     archive.set_defaults(function=weather_archive)
     for name, function in (("inventory", inventory), ("import-roads", roads), ("satellite-inventory", satellite), ("weather-plan", weather_plan), ("weather-retrieve", weather_retrieve), ("access-check", access_check), ("validate-panel", validate), ("split", split), ("evaluate", evaluate), ("synthetic-experiment", synthetic)):
         command = subparsers.add_parser(name)

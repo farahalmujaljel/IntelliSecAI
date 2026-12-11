@@ -1,5 +1,7 @@
 # Canonical panel data dictionary
 
+Quarterly wind features include mean eastward `u10` and northward `v10` in m/s. Directional components average the unit vectors pointing toward the source of the wind. They use `-u10/speed` eastward and `-v10/speed` northward over non-calm hours. An all-calm quarter has blank directional components. Relative humidity uses the Magnus approximation from hourly temperature and dew point in Celsius, clipped to 0–100% before averaging.
+
 Required fields:
 
 | Field | Meaning |

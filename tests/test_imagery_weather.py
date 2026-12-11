@@ -31,6 +31,10 @@ class ImageryWeatherTests(unittest.TestCase):
         features = aggregate_weather(frame)
         self.assertEqual(features["weather_wind_mean_ms"], 5)
         self.assertAlmostEqual(features["weather_rainfall_sum_m"], 0.006)
+        self.assertAlmostEqual(features["weather_wind_from_east_mean"], -0.6)
+        self.assertAlmostEqual(features["weather_wind_from_north_mean"], -0.8)
+        self.assertAlmostEqual(features["weather_u10_mean_ms"], 3)
+        self.assertAlmostEqual(features["weather_v10_mean_ms"], 4)
 
 
 if __name__ == "__main__":

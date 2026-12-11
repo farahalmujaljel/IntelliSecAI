@@ -1,0 +1,25 @@
+\documentclass[conference,a4paper]{IEEEtran}
+\usepackage{graphicx}
+\title{Quarter-Ahead Forecasting of Sand Cover Along Saudi Road Corridors Using Satellite and Weather Data}
+\author{Author list and affiliations pending approval}
+\begin{document}
+\maketitle
+\begin{abstract}
+This study is designed to evaluate quarter-ahead forecasts of mapped sand cover within buffers around four road corridors in Saudi Arabia. The protocol combines Sentinel-2 Level-2A observations and historical ERA5-Land time series. The evaluation holds out both a corridor and a later year. This working draft describes the study design and data checks. Target assessment and held-out evaluation are pending.
+\end{abstract}
+\section{Study Area and Data}
+The approved centerlines cover Abqaiq--Salasil, Al-Ahsa--Riyadh, Al-Ahsa--Salwa, and Al-Batha--Haradh. They yield 47, 328, 153, and 261 segments, respectively. Segmentation targets one kilometre and retains short terminal segments. The analysis uses flat-ended buffers extending 200 metres on each side in UTM zone 39N.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../outputs/qa/study_area.pdf}
+\caption{Approved road centerlines used to derive the segment buffers.}
+\end{figure}
+\section{Target and Forecast Inputs}
+Sentinel-2 imagery is screened using scene classification and aligned to a common grid before quarterly compositing. The target is one hundred times the area mapped as sand divided by the valid observed area within the segment buffer. The target describes the surrounding corridor. Assessing pavement obstruction requires independent road-level evidence.
+
+Weather is drawn from the ERA5-Land hourly point time-series product. The weather audit verifies exact UTC hours, coordinates and five required variables. Quarterly precipitation is the sum of hourly depths. Predictor timestamps are bounded by the issue quarter and the outcome belongs to the exact following calendar quarter. The protocol assumes retrospective availability of quarter-end inputs.
+\section{Evaluation Protocol}
+Each fold excludes one corridor from fitting and tuning. Training uses target years 2021--2023 and validation uses 2024 on the other corridors. The excluded corridor is evaluated on 2025 targets. The planned comparisons are persistence, multiple linear regression and XGBoost, with a matched weather ablation and seasonal na\"ive on its eligible subset. Primary error is mean absolute error in percentage points. Mapping thresholds and model settings are frozen before the corresponding independent assessments.
+\section{Current Evidence and Limitations}
+The source geometry is available for all four corridors. The bounded weather pilot contains 94 validated segment-quarter rows. A real Sentinel-2 scene has passed full decoding and metadata checks for the first Abqaiq--Salasil segment. Independent target assessment and the confirmatory forecasting results remain pending. Bright bare soil, mixed pixels, observation coverage and publication latency are relevant limitations.
+\end{document}

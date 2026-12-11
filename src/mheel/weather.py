@@ -337,12 +337,16 @@ def audit_hourly(frame: pd.DataFrame, time_column: str = "time") -> dict[str, An
     return {"row_count": len(frame), "duplicate_hours": duplicates, "missing_hours_within_bounds": int(missing), "start_utc": None if not len(ordered) else ordered.iloc[0].isoformat(), "end_utc": None if not len(ordered) else ordered.iloc[-1].isoformat()}
 
 
-def aggregate_weather(frame: pd.DataFrame) -> dict[str, float]:
+def aggregate_weather(frame: pd.DataFrame) -> dict[str, float | None]:
     required = {"u10", "v10", "t2m", "d2m", "tp"}
     missing = required - set(frame)
     if missing:
         raise ValueError(f"missing weather variables: {sorted(missing)}")
     wind = np.hypot(frame.u10, frame.v10)
+    moving = wind > 0
+    # Meteorological direction points toward the source of the wind.
+    from_east = -frame.u10[moving] / wind[moving]
+    from_north = -frame.v10[moving] / wind[moving]
     temperature_c = frame.t2m - 273.15
     dewpoint_c = frame.d2m - 273.15
     # Magnus approximation; inputs originate in kelvin but are converted to Celsius here.
@@ -351,5 +355,9 @@ def aggregate_weather(frame: pd.DataFrame) -> dict[str, float]:
         "weather_wind_mean_ms": float(wind.mean()), "weather_wind_max_ms": float(wind.max()),
         "weather_temperature_mean_k": float(frame.t2m.mean()), "weather_dewpoint_mean_k": float(frame.d2m.mean()),
         "weather_rainfall_sum_m": float(frame.tp.sum()), "weather_relative_humidity_mean": float(np.clip(rh, 0, 100).mean()),
+        "weather_u10_mean_ms": float(frame.u10.mean()),
+        "weather_v10_mean_ms": float(frame.v10.mean()),
+        "weather_wind_from_east_mean": None if not moving.any() else float(from_east.mean()),
+        "weather_wind_from_north_mean": None if not moving.any() else float(from_north.mean()),
     }
 
