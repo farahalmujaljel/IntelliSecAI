@@ -1,7 +1,15 @@
 .venv/
+.venv-*/
+venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.DS_Store
+Thumbs.db
 *.egg-info/
 data/raw/*
 data/interim/*
@@ -10,4 +18,43 @@ outputs/*
 !data/**/.gitkeep
 !outputs/.gitkeep
 
+# Local provider configuration and credentials. Commit templates only when they
+# contain placeholders and have an explicit ! rule below.
 /credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.cdsapirc
+.aws/
+aws_credentials*
+cdse_credentials*
+provider-config.local.*
+
+# Native/derived geospatial data, caches, checkpoints, models, and logs.
+*.jp2
+*.tif
+*.tiff
+*.nc
+*.nc4
+*.grib
+*.grib2
+*.zarr/
+*.gpkg
+*.parquet
+*.feather
+*.joblib
+*.pkl
+*.pickle
+*.onnx
+*.log
+*.part
+*.tmp
+*.lock
+checkpoints/
+models/
+predictions/
+cache/
