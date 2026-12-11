@@ -32,6 +32,8 @@ The current configuration selects CDSE OData. Run `.venv/bin/mheel access-check`
 
 An OData range probe checks access and JP2 signatures. Raster validation requires decoding native JP2 files and reading the associated L2A metadata. OData Nodes supports downloading individual files. The probe's HTTP byte ranges refer to file offsets. Crop geographic windows after decoding with a geospatial raster reader. See the [CDSE OData documentation](https://documentation.dataspace.copernicus.eu/APIs/OData.html).
 
+After the OData probe passes, run `.venv/bin/mheel satellite-review` to build the Q1–Q2 review exports for the first pilot segment. Native files are cached by product UUID. See `outputs/satellite/reference_review/` for the scene audit, coverage, reflectance GeoTIFFs and PNGs. The false-color channels are SWIR, NIR and red. On the provisional mapping PNG, tan indicates sand, blue indicates non-sand and gray indicates unknown within the buffer.
+
 - CDS: configured and one-day real sample verified on 11 December 2026. The bounded seven-cell 2024 Q1–Q2 retrieval is dependency-ready.
 - Sentinel-2 pixels: configure an approved Copernicus Data Space download method. The official STAC returns `s3://eodata/...` assets; authenticated CDSE S3 credentials or an approved token-based download provider is required. Metadata search itself is public and already works.
 - Reference evidence: assign and complete `data/raw/annotations/review_packets/pilot_reference_review_packet.csv`, keeping assessment samples separate before freezing the mapping rule.

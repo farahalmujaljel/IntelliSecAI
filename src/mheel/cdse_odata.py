@@ -24,13 +24,21 @@ class ODataError(RuntimeError):
 
 def credentials():
     username = os.getenv("CDSE_USERNAME")
-    if username and sys.platform == "darwin":
-        result = subprocess.run(
-            ["security", "find-generic-password", "-s", "mheel-cdse", "-a", username, "-w"],
-            capture_output=True, text=True, timeout=15,
-        )
-        if result.returncode == 0 and result.stdout.strip():
-            return username, result.stdout.rstrip("\n")
+    if sys.platform == "darwin":
+        query = ["security", "find-generic-password", "-s", "mheel-cdse"]
+        if not username:
+            metadata = subprocess.run(query, capture_output=True, text=True, timeout=15)
+            if metadata.returncode == 0:
+                account = re.search(r'^\s*"acct"<blob>="([^"\n]+)"', metadata.stdout, re.MULTILINE)
+                if account:
+                    username = account.group(1)
+        if username:
+            result = subprocess.run(
+                [*query, "-a", username, "-w"],
+                capture_output=True, text=True, timeout=15,
+            )
+            if result.returncode == 0 and result.stdout.strip():
+                return username, result.stdout.rstrip("\n")
     if sys.stdin.isatty():
         username = username or input("CDSE username: ").strip()
         return username, getpass("CDSE password: ")

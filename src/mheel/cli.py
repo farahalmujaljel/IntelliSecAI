@@ -159,10 +159,19 @@ def access_check(args: argparse.Namespace) -> int:
     return 0 if cdse["status"] == cds["status"] == "sample_verified" else 2
 
 
+def satellite_review(args: argparse.Namespace) -> int:
+    from .satellite_review import build_satellite_review
+
+    coverage = build_satellite_review(*_config(args))
+    print(f"satellite review: {len(coverage)} quarters exported")
+    return 0 if len(coverage) == 2 and all(row["status"] == "complete" for row in coverage) else 2
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="mheel")
     parser.add_argument("--config", default="configs/project.json")
     subparsers = parser.add_subparsers(dest="command", required=True)
+    subparsers.add_parser("satellite-review").set_defaults(function=satellite_review)
     subparsers.add_parser("weather-aggregate").set_defaults(function=weather_aggregate)
     archive = subparsers.add_parser("weather-archive")
     archive.add_argument("--limit", type=int, default=0, help="maximum new CDS requests this run")
