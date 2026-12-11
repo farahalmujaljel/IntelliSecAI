@@ -50,3 +50,17 @@ def test_download_failure_does_not_publish_file(tmp_path):
         with pytest.raises(ODataError, match="incomplete"):
             client.download("fixture", tmp_path / "asset.jp2")
     assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("headers", [{"Content-Length": "100"}, {}])
+def test_staging_budget_covers_declared_and_streamed_sizes(tmp_path, headers):
+    client = OData(("fixture", "fixture"))
+    download = response(200, headers=headers)
+    download.iter_content.return_value = [JP2, bytes(100)]
+    existing = tmp_path / "existing.jp2"
+    existing.write_bytes(JP2)
+    with patch.object(client, "open", return_value=download):
+        with pytest.raises(ODataError, match="staging budget"):
+            client.download("fixture", tmp_path / "staged.jp2", max_bytes=16)
+    assert list(tmp_path.iterdir()) == [existing]
+    assert existing.read_bytes() == JP2

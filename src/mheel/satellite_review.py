@@ -1,6 +1,9 @@
 """Native Sentinel-2 acquisition and review composites for the configured pilot."""
 from collections import defaultdict
+import json
 from pathlib import Path
+import shutil
+from tempfile import NamedTemporaryFile
 from xml.etree import ElementTree
 
 import geopandas as gpd
@@ -19,15 +22,17 @@ from .io import read_csv, sha256, write_csv, write_json
 BANDS = {"B04_10m": (10, 3), "B08_10m": (10, 7), "B11_20m": (20, 11), "SCL_20m": (20, None)}
 
 
-def build_satellite_review(config, root, limit=None, quick_q2=False):
-    login = credentials()
-    if not login:
-        raise RuntimeError("CDSE Keychain login unavailable")
-    client = OData(login)
+def build_satellite_review(config, root, limit=None, quick_q2=False, archive_batch=None):
+    client = None
     pilot = config["pilot"]
-    segment = pilot["corridor_id"] + "-s0001"
+    segment = archive_batch["segment"] if archive_batch else pilot["corridor_id"] + "-s0001"
     output = root / config["paths"]["outputs"] / "satellite"
     review = output / ("exploratory_q2" if quick_q2 else "reference_review")
+    if archive_batch:
+        review = output / "archive_review" / segment / archive_batch["quarter"]
+    budget = archive_batch.get("stage_bytes") if archive_batch else None
+    if budget:
+        review = output / "bounded_archive_review" / segment / archive_batch["quarter"]
     review.mkdir(parents=True, exist_ok=True)
     cache = root / config["paths"]["satellite"] / "odata"
     buffers = gpd.read_file(root / "data/processed/geometry.gpkg", layer="buffers_200m")
@@ -41,9 +46,16 @@ def build_satellite_review(config, root, limit=None, quick_q2=False):
     shape = (int((north - south) / cell), int((east - west) / cell))
     transform = from_origin(west, north, cell, cell)
     inside = geometry_mask([geometry], out_shape=shape, transform=transform, invert=True)
-    dates = (pilot["start"], pilot["end"])
-    rows = [row for row in read_csv(output / "pilot_scene_inventory.csv")
-            if row["segment_id"] == segment and dates[0] <= row["acquisition_utc"][:10] <= dates[1]]
+    settings = {"version": 1, "transform": list(transform), "shape": list(shape),
+                "crs": str(crs), "resampling": "nearest", "valid_scl": [4, 5, 6, 7],
+                "buffer_geometry": geometry.wkb_hex}
+    if archive_batch:
+        dates = archive_batch["dates"]
+        rows = archive_batch["rows"]
+    else:
+        dates = (pilot["start"], pilot["end"])
+        rows = [row for row in read_csv(output / "pilot_scene_inventory.csv")
+                if row["segment_id"] == segment and dates[0] <= row["acquisition_utc"][:10] <= dates[1]]
     if quick_q2:
         # The full writer works chronologically. Select the designated Q2 review scene.
         rows = [row for row in rows if row["scene_id"] == "S2A_MSIL2A_20240406T071621_N0510_R006_T39RUJ_20240406T105752"]
@@ -56,6 +68,28 @@ def build_satellite_review(config, root, limit=None, quick_q2=False):
         audit = {"scene_id": scene, "acquisition_utc": row["acquisition_utc"]}
         audits.append(audit)
         try:
+            quarter = (int(row["acquisition_utc"][5:7]) - 1) // 3 + 1
+            stage = review / "_stage" / scene
+            crop = review / "crops" / f"{scene}.npz"
+            checkpoint = crop.with_suffix(".json")
+            if budget and checkpoint.exists():
+                saved = json.loads(checkpoint.read_text())
+                if saved["settings"] != settings or sha256(crop) != saved["crop_sha256"]:
+                    raise ValueError("crop checkpoint failed validation")
+                with np.load(crop, allow_pickle=False) as data:
+                    scenes[quarter].append((scene, data["bands"], data["valid"]))
+                audit.update(saved["audit"], resumed_from_crop=True)
+                for asset in audit["assets"].values():
+                    candidate = root / asset["asset"]
+                    if asset.get("temporary_stage") and candidate.parent == stage:
+                        candidate.unlink(missing_ok=True)
+                write_json(review / "scene_audit.json", audits)
+                continue
+            if client is None:
+                login = credentials()
+                if not login:
+                    raise RuntimeError("CDSE Keychain login unavailable")
+                client = OData(login)
             name = scene + ".SAFE"
             response = requests.get(row["item_url"], timeout=30)
             response.raise_for_status()
@@ -67,13 +101,28 @@ def build_satellite_review(config, root, limit=None, quick_q2=False):
             product = client.resolve(name)
             audit.update(product_uuid=product, assets={})
             assets = {}
+            staged = []
+            peak = sum(path.stat().st_size for path in (review / "_stage").glob("*/*") if path.is_file()) if budget else 0
             for band in (*BANDS, "product_metadata"):
                 href = item["assets"][band]["href"]
                 target = cache / product / Path(href).name
+                temporary_stage = bool(budget and not target.exists())
+                if temporary_stage:
+                    target = stage / target.name
+                    staged.append(target)
                 if not target.exists():
-                    client.download(client.url(product, name, href), target)
+                    remaining = min(budget - peak, shutil.disk_usage(root).free - 8 * 1024**3) if budget else None
+                    if remaining is not None and remaining <= 0:
+                        raise ValueError("no staging space within budget")
+                    if budget:
+                        client.download(client.url(product, name, href), target, max_bytes=remaining)
+                        peak += target.stat().st_size
+                    else:
+                        client.download(client.url(product, name, href), target)
                 assets[band] = target
                 audit["assets"][band] = {"sha256": sha256(target), "asset": str(target.relative_to(root))}
+                if temporary_stage:
+                    audit["assets"][band]["temporary_stage"] = True
             xml = ElementTree.parse(assets["product_metadata"])
             scale = float(xml.findtext(".//BOA_QUANTIFICATION_VALUE"))
             offsets = {int(node.attrib["band_id"]): float(node.text)
@@ -109,9 +158,26 @@ def build_satellite_review(config, root, limit=None, quick_q2=False):
             if any(band_crs != reference_crs or not np.allclose(band_bounds, bounds, rtol=0, atol=1)
                    for band_crs, band_bounds in native.values()):
                 raise ValueError("native rasters have different footprints")
-            quarter = (int(row["acquisition_utc"][5:7]) - 1) // 3 + 1
-            scenes[quarter].append((scene, np.stack(list(values.values())), valid))
+            bands = np.stack(list(values.values()))
             audit.update(status="validated", valid_pixels=int(valid.sum()))
+            if budget:
+                crop.parent.mkdir(parents=True, exist_ok=True)
+                with NamedTemporaryFile(dir=crop.parent, delete=False) as handle:
+                    temporary = Path(handle.name)
+                    np.savez_compressed(handle, bands=bands, valid=valid, scl=data)
+                temporary.replace(crop)
+                with np.load(crop, allow_pickle=False) as reopened:
+                    if not np.array_equal(reopened["bands"], bands) or not np.array_equal(reopened["valid"], valid):
+                        raise ValueError("lossless crop replay mismatch")
+                audit.update(crop=str(crop.relative_to(root)), crop_sha256=sha256(crop), peak_stage_bytes=peak,
+                             native_source_bytes=sum(path.stat().st_size for path in assets.values()))
+                write_json(checkpoint, {"settings": settings, "crop_sha256": audit["crop_sha256"], "audit": audit})
+                for target in staged:
+                    target.unlink()
+                if archive_batch.get("checkpoint_only"):
+                    write_json(review / "scene_audit.json", audits)
+                    return []
+            scenes[quarter].append((scene, bands, valid))
         except Exception as exc:
             audit.update(status="failed", error_type=type(exc).__name__)
         write_json(review / "scene_audit.json", audits)

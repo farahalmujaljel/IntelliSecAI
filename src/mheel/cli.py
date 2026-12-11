@@ -68,6 +68,18 @@ def build_panel(args: argparse.Namespace) -> int:
     return 0
 
 
+def build_targets(args: argparse.Namespace) -> int:
+    from .target_archive import build_targets as generate
+
+    try:
+        count = generate(*_config(args), exploratory=args.exploratory)
+    except (ValueError, KeyError, OSError) as exc:
+        print(f"blocked: {exc}", file=sys.stderr)
+        return 2
+    print(f"mapped targets: {count} rows")
+    return 0 if count else 2
+
+
 def research_experiment(args: argparse.Namespace) -> int:
     config, root = _config(args)
     target = config["target"]
@@ -89,6 +101,22 @@ def research_experiment(args: argparse.Namespace) -> int:
         build_reports(output / "predictions.csv", output / "reporting", config["large_change_threshold_pp"])
     print(f"research experiment: {report['eligible_folds']} eligible folds")
     return 0 if report["eligible_folds"] == len(config["corridors"]) else 2
+
+
+def exploratory_experiment(args: argparse.Namespace) -> int:
+    config, root = _config(args)
+    base = root / config["paths"]["outputs"] / "exploratory" / "real_targets"
+    panel, splits = base / "panel.csv", base / "matched_split.csv"
+    if not panel.is_file() or not splits.is_file() or not read_csv(splits):
+        print("blocked: zero usable real pairs in the provisional matched split", file=sys.stderr)
+        return 2
+    from .io import sha256
+    run = base / "runs" / f"{sha256(panel)[:12]}-{sha256(splits)[:12]}"
+    report = run_experiments(panel, splits, run, config, exploratory=True)
+    if report["prediction_count"]:
+        build_reports(run / "predictions.csv", run / "reporting", config["large_change_threshold_pp"])
+    print(f"exploratory real-data experiment: {report['eligible_folds']} eligible folds, {run}")
+    return 0 if report["eligible_folds"] else 2
 
 
 def split(args: argparse.Namespace) -> int:
@@ -222,10 +250,26 @@ def satellite_archive_inventory(args: argparse.Namespace) -> int:
     return 0 if result["complete"] == result["batches"] else 2
 
 
+def satellite_archive_batch(args: argparse.Namespace) -> int:
+    from .satellite_archive import run_archive_batch
+
+    config, root = _config(args)
+    if args.corridor not in {item["id"] for item in config["corridors"]}:
+        raise ValueError("unknown corridor")
+    from .quarters import parse_quarter
+    parse_quarter(args.quarter)
+    count = run_archive_batch(config, root, args.corridor, args.quarter,
+                              segment_limit=args.segments, scene_limit=args.scenes,
+                              stage_bytes=args.stage_mib * 1024**2 if args.stage_mib else None,
+                              checkpoint_only=args.checkpoint_only)
+    print(f"archive review: attempted {count} segment-quarter batches")
+    return 0
+
+
 def pilot_forecast(args: argparse.Namespace) -> int:
     from .pilot_forecast import run_pilot_forecast
 
-    result = run_pilot_forecast(*_config(args))
+    result = run_pilot_forecast(*_config(args), full_only=args.full_only)
     if result is None:
         print("blocked: both pilot quarter composites and provenance are required", file=sys.stderr)
         return 2
@@ -238,9 +282,23 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--config", default="configs/project.json")
     subparsers = parser.add_subparsers(dest="command", required=True)
     subparsers.add_parser("satellite-archive-inventory").set_defaults(function=satellite_archive_inventory)
-    subparsers.add_parser("pilot-forecast").set_defaults(function=pilot_forecast)
+    batch = subparsers.add_parser("satellite-archive-batch")
+    batch.add_argument("corridor")
+    batch.add_argument("quarter")
+    batch.add_argument("--segments", type=int, default=1)
+    batch.add_argument("--scenes", type=int)
+    batch.add_argument("--stage-mib", type=int, help="cap temporary native bytes and retain verified lossless crops")
+    batch.add_argument("--checkpoint-only", action="store_true", help="stop after committing a new lossless crop")
+    batch.set_defaults(function=satellite_archive_batch)
+    pilot = subparsers.add_parser("pilot-forecast")
+    pilot.add_argument("--full-only", action="store_true", help="require all catalogue scenes for both quarters")
+    pilot.set_defaults(function=pilot_forecast)
     subparsers.add_parser("build-panel").set_defaults(function=build_panel)
+    targets = subparsers.add_parser("build-targets")
+    targets.add_argument("--exploratory", action="store_true")
+    targets.set_defaults(function=build_targets)
     subparsers.add_parser("research-experiment").set_defaults(function=research_experiment)
+    subparsers.add_parser("exploratory-experiment").set_defaults(function=exploratory_experiment)
     review = subparsers.add_parser("satellite-review")
     review.add_argument("--quick-q2", action="store_true", help="acquire the designated Q2 review scene in separate outputs")
     review.set_defaults(function=satellite_review)

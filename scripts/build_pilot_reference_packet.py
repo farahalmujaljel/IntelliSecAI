@@ -1,5 +1,6 @@
 """Export geographic sample anchors for internal review of published pilot composites."""
 import geopandas as gpd
+import argparse
 import numpy as np
 import rasterio
 from rasterio.features import geometry_mask
@@ -9,13 +10,21 @@ from mheel.io import load_config, sha256, write_csv
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--archive", action="store_true")
+    args = parser.parse_args()
     config, root = load_config("configs/project.json")
-    segment = config["pilot"]["corridor_id"] + "-s0001"
-    review = root / config["paths"]["outputs"] / "satellite/reference_review"
+    satellite = root / config["paths"]["outputs"] / "satellite"
+    review = satellite / "reference_review"
     buffers = gpd.read_file(root / "data/processed/geometry.gpkg", layer="buffers_200m")
-    selected = buffers[buffers.segment_id == segment]
     samples = []
-    for path in sorted(review.glob(f"{segment}_*.tif")):
+    composites = {path.stem: path for path in (satellite / "exploratory_q2").glob("*.tif")}
+    composites.update({path.stem: path for path in review.glob("*.tif")})
+    paths = (list((satellite / "archive_review").glob("*/*/*.tif"))
+             + list((satellite / "bounded_archive_review").glob("*/*/*.tif"))) if args.archive else composites.values()
+    for path in sorted(paths):
+        segment = path.stem.rsplit("_", 1)[0]
+        selected = buffers[buffers.segment_id == segment]
         quarter = path.stem.rsplit("_", 1)[1]
         digest = sha256(path)
         with rasterio.open(path) as raster:
@@ -31,7 +40,7 @@ def main():
                     samples.append({
                         "sample_id": f"{path.stem}:{row}:{column}:{digest[:12]}",
                         "sample_group": segment, "split": "development",
-                        "corridor_id": config["pilot"]["corridor_id"], "segment_id": segment,
+                        "corridor_id": selected.corridor_id.iloc[0], "segment_id": segment,
                         "quarter": quarter, "longitude": lon[0], "latitude": lat[0],
                         "pixel_row": row, "pixel_column": column,
                         "composite_observed": bool(observed[row, column]),
@@ -41,7 +50,7 @@ def main():
                     })
     if not samples:
         raise SystemExit("no published pilot composite sample anchors")
-    output = review / "pilot_review_samples.csv"
+    output = satellite / "archive_review" / "review_samples.csv" if args.archive else review / "pilot_review_samples.csv"
     write_csv(output, samples, list(samples[0]))
     print(f"{len(samples)} review anchors: {output}")
 

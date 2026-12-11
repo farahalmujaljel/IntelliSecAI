@@ -35,7 +35,8 @@ def _xgb(seed: int, params: dict[str, Any]) -> XGBRegressor:
     return XGBRegressor(objective="reg:squarederror", random_state=seed, n_jobs=1, verbosity=0, **params)
 
 
-def run_experiments(panel_path: Path, manifest_path: Path, output: Path, config: dict[str, Any], synthetic: bool = False) -> dict[str, Any]:
+def run_experiments(panel_path: Path, manifest_path: Path, output: Path, config: dict[str, Any],
+                    synthetic: bool = False, exploratory: bool = False) -> dict[str, Any]:
     panel = pd.read_csv(panel_path, dtype={"corridor_id": str, "segment_id": str, "issue_quarter": str, "target_quarter": str})
     manifest = pd.read_csv(manifest_path, dtype=str)
     keys = ["corridor_id", "segment_id", "issue_quarter", "target_quarter"]
@@ -45,7 +46,7 @@ def run_experiments(panel_path: Path, manifest_path: Path, output: Path, config:
     matched = data.dropna(subset=required).copy()
     predictions: list[dict[str, Any]] = []
     seasonal_history = {(row.corridor_id, row.segment_id, row.target_quarter): float(row.target_sand_percent) for row in panel.dropna(subset=[target]).itertuples()}
-    frozen: dict[str, Any] = {"synthetic": synthetic, "seed": config["seed"], "cohort_rule": f"nonmissing {required}",
+    frozen: dict[str, Any] = {"synthetic": synthetic, "exploratory": exploratory, "seed": config["seed"], "cohort_rule": f"nonmissing {required}",
                               "panel_sha256": sha256(panel_path), "split_sha256": sha256(manifest_path),
                               "prediction_bounds": [0, 100], "folds": {}}
     holdouts = []
@@ -56,7 +57,8 @@ def run_experiments(panel_path: Path, manifest_path: Path, output: Path, config:
     for fold in sorted(manifest.fold.unique()):
         fold_data = matched[matched.fold == fold]
         train, validation, test = (fold_data[fold_data.role == role] for role in ("train", "validation", "test"))
-        if train.empty or validation.empty or test.empty:
+        if train.empty or validation.empty or test.empty or (
+                exploratory and (len(train) < 12 or len(validation) < 4 or len(test) < 4)):
             frozen["folds"][fold] = {"status": "ineligible", "counts": {"train": len(train), "validation": len(validation), "test": len(test)}}
             continue
         selected: dict[str, Any] = {}
@@ -81,7 +83,7 @@ def run_experiments(panel_path: Path, manifest_path: Path, output: Path, config:
         holdouts.append((fold, fitted, test))
     output.mkdir(parents=True, exist_ok=True)
     write_json(output / "frozen_run_manifest.json", frozen)
-    if not synthetic and len(holdouts) != len(config["corridors"]):
+    if not synthetic and not exploratory and len(holdouts) != len(config["corridors"]):
         report = {"synthetic": False, "matched_row_count": len(matched), "prediction_count": 0,
                   "eligible_folds": len(holdouts), "status": "blocked_incomplete_fold_coverage"}
         write_json(output / "experiment_report.json", report)
@@ -96,7 +98,7 @@ def run_experiments(panel_path: Path, manifest_path: Path, output: Path, config:
                 temporary = Path(handle.name)
             try:
                 joblib.dump({"pipeline": model, "columns": features + CATEGORICAL,
-                             "fold": fold, "model": name, "synthetic": synthetic}, temporary)
+                             "fold": fold, "model": name, "synthetic": synthetic, "exploratory": exploratory}, temporary)
                 temporary.replace(path)
             finally:
                 temporary.unlink(missing_ok=True)

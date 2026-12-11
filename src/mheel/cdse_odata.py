@@ -116,15 +116,21 @@ class OData:
                 raise ODataError("invalid JP2 range response")
         return {"http_status": 206, "bytes_received": 1024, "jp2_signature": True}
 
-    def download(self, url, target: Path):
+    def download(self, url, target: Path, *, max_bytes=None):
         target.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as handle:
             temporary = Path(handle.name)
         try:
             with self.open(url) as response, temporary.open("wb") as handle:
-                for chunk in response.iter_content(1024 * 1024):
-                    handle.write(chunk)
                 expected = response.headers.get("Content-Length")
+                if max_bytes is not None and expected is not None and int(expected) > max_bytes:
+                    raise ODataError("native asset exceeds staging budget")
+                written = 0
+                for chunk in response.iter_content(1024 * 1024):
+                    written += len(chunk)
+                    if max_bytes is not None and written > max_bytes:
+                        raise ODataError("native asset exceeds staging budget")
+                    handle.write(chunk)
             if expected is not None and temporary.stat().st_size != int(expected):
                 raise ODataError("incomplete native asset")
             if target.suffix == ".jp2":

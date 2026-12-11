@@ -14,7 +14,7 @@ from .quarters import parse_quarter
 from .targets import sand_cover_percent
 
 
-def run_pilot_forecast(config, root):
+def run_pilot_forecast(config, root, *, full_only=False):
     corridor = config["pilot"]["corridor_id"]
     segment = corridor + "-s0001"
     year = config["pilot"]["start"][:4]
@@ -40,13 +40,16 @@ def run_pilot_forecast(config, root):
     for quarter in (issue, target):
         name = f"{segment}_{quarter}"
         directory = satellite / "reference_review"
-        if not (directory / f"{name}.tif").exists() and quarter == target:
+        if not full_only and not (directory / f"{name}.tif").exists() and quarter == target:
             directory = satellite / "exploratory_q2"
         path = directory / f"{name}.tif"
         if not path.exists():
             return None
         coverage = next((row for row in read_csv(directory / "coverage.csv") if row["quarter"] == quarter), None)
         if coverage is None:
+            return None
+        if full_only and (int(coverage["scenes_expected"]) == 0 or
+                          coverage["scenes_validated"] != coverage["scenes_expected"]):
             return None
         audits = json.loads((directory / "scene_audit.json").read_text())
         composite_manifest = directory / f"{name}_sources.json"
@@ -102,7 +105,8 @@ def run_pilot_forecast(config, root):
            "provisional_q2_mapped_percent": comparison["sand_percent"],
            "absolute_difference_pp": abs(forecast["sand_percent"] - comparison["sand_percent"]),
            "q1_valid_coverage": forecast["valid_coverage"], "q2_valid_coverage": comparison["valid_coverage"]}
-    output = outputs / "exploratory" / "abqaiq_persistence_2024"
+    run = "abqaiq_persistence_2024_full_composites" if full_only else "abqaiq_persistence_2024"
+    output = outputs / "exploratory" / run
     road = next(entry for entry in json.loads((processed / "road_source_provenance.json").read_text())["files"]
                 if entry["corridor_id"] == corridor)
     if sha256(root / config["paths"]["roads"] / road["filename"]) != road["sha256"]:
