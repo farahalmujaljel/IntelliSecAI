@@ -19,7 +19,7 @@ from .io import read_csv, sha256, write_csv, write_json
 BANDS = {"B04_10m": (10, 3), "B08_10m": (10, 7), "B11_20m": (20, 11), "SCL_20m": (20, None)}
 
 
-def build_satellite_review(config, root, limit=None):
+def build_satellite_review(config, root, limit=None, quick_q2=False):
     login = credentials()
     if not login:
         raise RuntimeError("CDSE Keychain login unavailable")
@@ -27,7 +27,7 @@ def build_satellite_review(config, root, limit=None):
     pilot = config["pilot"]
     segment = pilot["corridor_id"] + "-s0001"
     output = root / config["paths"]["outputs"] / "satellite"
-    review = output / "reference_review"
+    review = output / ("exploratory_q2" if quick_q2 else "reference_review")
     review.mkdir(parents=True, exist_ok=True)
     cache = root / config["paths"]["satellite"] / "odata"
     buffers = gpd.read_file(root / "data/processed/geometry.gpkg", layer="buffers_200m")
@@ -44,6 +44,9 @@ def build_satellite_review(config, root, limit=None):
     dates = (pilot["start"], pilot["end"])
     rows = [row for row in read_csv(output / "pilot_scene_inventory.csv")
             if row["segment_id"] == segment and dates[0] <= row["acquisition_utc"][:10] <= dates[1]]
+    if quick_q2:
+        # The full writer works chronologically. Select the designated Q2 review scene.
+        rows = [row for row in rows if row["scene_id"] == "S2A_MSIL2A_20240406T071621_N0510_R006_T39RUJ_20240406T105752"]
     scenes = defaultdict(list)
     audits = []
     for index, row in enumerate(rows):
@@ -125,6 +128,10 @@ def build_satellite_review(config, root, limit=None):
                            count=3, dtype="float32", crs=crs, transform=transform, nodata=np.nan) as raster:
             raster.write(np.stack(bands).astype("float32"))
             raster.descriptions = ("B04 BOA reflectance", "B08 BOA reflectance", "B11 BOA reflectance")
+        write_json(review / f"{label}_sources.json", {
+            "scene_ids": [entry[0] for entry in entries],
+            "composite_sha256": sha256(review / f"{label}.tif"),
+        })
         false_color = np.moveaxis(np.nan_to_num(np.stack([bands[2], bands[1], bands[0]])), 0, -1)
         image.imsave(review / f"{label}_false_color.png", np.clip(false_color / 0.45, 0, 1))
         classes = provisional_sand_rule(*bands, valid)
@@ -135,7 +142,7 @@ def build_satellite_review(config, root, limit=None):
         image.imsave(review / f"{label}_provisional.png", preview)
         expected = sum((int(row["acquisition_utc"][5:7]) - 1) // 3 + 1 == quarter for row in rows)
         coverage.append({"segment_id": segment, "quarter": label.rsplit("_", 1)[1],
-                         "status": "complete" if len(entries) == expected else "partial",
+                         "status": "exploratory_single_scene" if quick_q2 else "complete" if len(entries) == expected else "partial",
                          "scenes_validated": len(entries), "scenes_expected": expected,
                          "buffer_pixels": int(inside.sum()), "observed_pixels": int(valid.sum()),
                          "valid_fraction": float(valid.sum() / inside.sum())})

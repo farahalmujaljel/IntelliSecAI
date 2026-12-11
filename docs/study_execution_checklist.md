@@ -18,3 +18,11 @@ Two native Sentinel-2 scenes have passed the running audit. The published Q1 rev
 ## Submission rules
 
 The [conference CFP PDF](https://www.intellisecai.org/cfp.pdf) states six IEEE A4 pages, 31 December 2026 and single-blind review. The [EasyChair CFP](https://easychair.org/cfp/IntelliSecAI2027) lists eight pages and 15 January 2027. Keep the six-page and earlier-date planning assumptions until Farah confirms the applicable portal rules and cutoff. The team PDF approval target remains 29 December.
+
+## Technical resume
+
+The current evidence and commands are indexed in [technical_evidence_index.md](technical_evidence_index.md). The archive STAC inventory checkpoints each corridor-quarter separately. Weather snapshot coverage includes the available and expected segment counts for each quarter. The released Q1 pilot composite supplied 62 georeferenced internal-review sample anchors. Regenerate the packet when the complete composite outputs are published.
+
+The main weather archive was rebuilt and verified at 15,760 unique rows from 104 source archives. The CDS response for 24.8°N, 50.8°E contained 219,120 non-finite values across the five required variables. The rejected payload affects all 20 quarters of `ahsa_salwa-s0151`. Its checksum and validation errors are retained in the main batch report. No replacement cell has been assigned. The Sentinel-2 archive catalogue completed all 80 batches. Catalogue availability covers all 789 segments in each quarter. Pixel coverage awaits raster processing.
+
+The exploratory Q1–Q2 persistence comparison used one real validated scene per quarter and the provisional mapping rule. The forecast was 86.9062%, the Q2 comparison was 89.2198%, and the absolute difference was 2.3136 percentage points. Each scene provided 4,063 valid buffer pixels. The full composite writer remains active. The fixture training run exported 12 fitted pipelines and 240 unique predictions across four folds. The saved pipelines reproduced all 144 learned-model prediction rows within 0.000001 percentage points, and a clean rerun reproduced the CSV hash.

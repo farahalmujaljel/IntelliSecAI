@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .inventory import run_inventory
 from .geometry import import_roads
-from .satellite import inventory_pilot_scenes
+from .satellite import inventory_archive_scenes, inventory_pilot_scenes
 from .weather import aggregate_weather_pilot, plan_weather_requests, retrieve_weather_pilot
 from .experiments import run_experiments
 from .fixtures import create_synthetic_experiment
@@ -17,7 +17,7 @@ from .weather_archive import run_weather_archive
 from .io import load_config, read_csv, write_csv, write_json
 from .metrics import regression_metrics
 from .models import persistence, seasonal_naive
-from .panel import validate_panel
+from .panel import assemble_panel, validate_panel
 from .splits import build_loco_manifests
 
 
@@ -42,6 +42,53 @@ def validate(args: argparse.Namespace) -> int:
     write_json(root / config["paths"]["outputs"] / "qa" / "panel_validation.json", report)
     print(f"panel: {'valid' if report['valid'] else 'invalid'} ({report['row_count']} rows)")
     return 0 if report["valid"] else 1
+
+
+def build_panel(args: argparse.Namespace) -> int:
+    config, root = _config(args)
+    target = config["target"]
+    if target["minimum_valid_coverage"] is None or target["version"].endswith("unfrozen"):
+        print("blocked: approved target version and coverage threshold are required", file=sys.stderr)
+        return 2
+    weather_path = root / "data/processed/weather_archive.csv"
+    target_path = root / config["paths"]["targets"]
+    if not target_path.is_file() or not weather_path.is_file():
+        print("blocked: approved target table and validated archive weather required", file=sys.stderr)
+        return 2
+    targets = read_csv(target_path)
+    if any(row["qa_status"] == "eligible" and not
+           (target["minimum_valid_coverage"] <= float(row["valid_coverage"]) <= 1)
+           for row in targets):
+        print("blocked: eligible target below the approved coverage threshold", file=sys.stderr)
+        return 2
+    rows = assemble_panel(targets, read_csv(weather_path), target["version"])
+    fields = list(dict.fromkeys(field for row in rows for field in row))
+    write_csv(root / config["paths"]["panel"], rows, fields)
+    print(f"built panel: {len(rows)} segment-quarter rows")
+    return 0
+
+
+def research_experiment(args: argparse.Namespace) -> int:
+    config, root = _config(args)
+    target = config["target"]
+    panel = root / config["paths"]["panel"]
+    if target["minimum_valid_coverage"] is None or target["version"].endswith("unfrozen") or not panel.is_file():
+        print("blocked: approved target configuration and real panel required", file=sys.stderr)
+        return 2
+    rows = read_csv(panel)
+    if (not rows or not validate_panel(rows)["valid"] or
+            any(row.get("data_status") != "research" or row.get("target_version") != target["version"] for row in rows)):
+        print("blocked: panel provenance or validation gate failed", file=sys.stderr)
+        return 2
+    output = root / config["paths"]["outputs"] / "research"
+    manifest = build_loco_manifests(rows, config)
+    path = output / "loco_manifest.csv"
+    write_csv(path, manifest, list(manifest[0]))
+    report = run_experiments(panel, path, output, config)
+    if report["prediction_count"]:
+        build_reports(output / "predictions.csv", output / "reporting", config["large_change_threshold_pp"])
+    print(f"research experiment: {report['eligible_folds']} eligible folds")
+    return 0 if report["eligible_folds"] == len(config["corridors"]) else 2
 
 
 def split(args: argparse.Namespace) -> int:
@@ -162,16 +209,41 @@ def access_check(args: argparse.Namespace) -> int:
 def satellite_review(args: argparse.Namespace) -> int:
     from .satellite_review import build_satellite_review
 
-    coverage = build_satellite_review(*_config(args))
+    coverage = build_satellite_review(*_config(args), quick_q2=args.quick_q2)
     print(f"satellite review: {len(coverage)} quarters exported")
+    if args.quick_q2:
+        return 0 if coverage else 2
     return 0 if len(coverage) == 2 and all(row["status"] == "complete" for row in coverage) else 2
+
+
+def satellite_archive_inventory(args: argparse.Namespace) -> int:
+    result = inventory_archive_scenes(*_config(args))
+    print(f"satellite archive inventory: {result['complete']}/{result['batches']} catalogue batches")
+    return 0 if result["complete"] == result["batches"] else 2
+
+
+def pilot_forecast(args: argparse.Namespace) -> int:
+    from .pilot_forecast import run_pilot_forecast
+
+    result = run_pilot_forecast(*_config(args))
+    if result is None:
+        print("blocked: both pilot quarter composites and provenance are required", file=sys.stderr)
+        return 2
+    print(f"exploratory persistence: {result['absolute_difference_pp']:.4f} pp absolute difference")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="mheel")
     parser.add_argument("--config", default="configs/project.json")
     subparsers = parser.add_subparsers(dest="command", required=True)
-    subparsers.add_parser("satellite-review").set_defaults(function=satellite_review)
+    subparsers.add_parser("satellite-archive-inventory").set_defaults(function=satellite_archive_inventory)
+    subparsers.add_parser("pilot-forecast").set_defaults(function=pilot_forecast)
+    subparsers.add_parser("build-panel").set_defaults(function=build_panel)
+    subparsers.add_parser("research-experiment").set_defaults(function=research_experiment)
+    review = subparsers.add_parser("satellite-review")
+    review.add_argument("--quick-q2", action="store_true", help="acquire the designated Q2 review scene in separate outputs")
+    review.set_defaults(function=satellite_review)
     subparsers.add_parser("weather-aggregate").set_defaults(function=weather_aggregate)
     archive = subparsers.add_parser("weather-archive")
     archive.add_argument("--limit", type=int, default=0, help="maximum new CDS requests this run")

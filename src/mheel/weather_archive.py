@@ -8,7 +8,7 @@ import pandas as pd
 
 from .io import read_csv, sha256, write_csv, write_json
 from .quarters import next_quarter
-from .weather import VARIABLES, _grid, aggregate_weather, validate_netcdf_payload
+from .weather import VARIABLES, WeatherValidationError, _grid, aggregate_weather, validate_netcdf_payload
 
 
 def run_weather_archive(config: dict, root: Path, *, limit: int = 0, snapshot: bool = False) -> dict:
@@ -56,6 +56,11 @@ def run_weather_archive(config: dict, root: Path, *, limit: int = 0, snapshot: b
             batches.append(batch)
             try:
                 if not path.exists():
+                    partial = path.with_suffix(".download")
+                    if not snapshot and limit == 0 and partial.is_file():
+                        batch["rejected_artifact"] = str(partial.relative_to(root))
+                        batch["rejected_sha256"] = sha256(partial)
+                        validate_netcdf_payload(partial, start=first, end=last, latitude=lat, longitude=lon)
                     if reuse or attempts >= limit:
                         batch["status"] = "missing"
                         continue
@@ -96,10 +101,15 @@ def run_weather_archive(config: dict, root: Path, *, limit: int = 0, snapshot: b
                     }
                 features.update(quarter_features)
                 batch.update(status="validated", sha256=digest, hour_count=audit["hour_count"])
+            except WeatherValidationError as exc:
+                batch.update(status="failed", error_type=type(exc).__name__, validation_errors=exc.errors,
+                             returned_coordinates=exc.audit["returned_coordinates"],
+                             missing_or_non_finite_value_count=exc.audit["missing_or_non_finite_value_count"])
             except Exception as exc:
                 batch.update(status="failed", error_type=type(exc).__name__)
     rows = []
     coverage = []
+    quarters = []
     for corridor in sorted(corridors):
         members = [row for row in segments if row["corridor_id"] == corridor]
         counts = dict(complete=0, partial=0, missing=0)
@@ -110,10 +120,14 @@ def run_weather_archive(config: dict, root: Path, *, limit: int = 0, snapshot: b
                 if values:
                     available += 1
                     rows.append({**{key: row[key] for key in ("corridor_id", "segment_id", "grid_cell_id")}, **values})
-            counts["missing" if not available else "complete" if available == len(members) else "partial"] += 1
+            status = "missing" if not available else "complete" if available == len(members) else "partial"
+            counts[status] += 1
+            quarters.append({"corridor_id": corridor, "quarter": str(period), "status": status,
+                             "validated_segments": available, "expected_segments": len(members)})
         coverage.append({"corridor_id": corridor, "segments": len(members), **counts})
     destination = output / "snapshot" if snapshot else output
     write_csv(destination / "archive_coverage.csv", coverage, list(coverage[0]))
+    write_csv(destination / "archive_quarter_coverage.csv", quarters, list(quarters[0]))
     if rows:
         feature_path = destination / "weather_archive.csv" if snapshot else root / "data/processed/weather_archive.csv"
         write_csv(feature_path, rows, list(rows[0]))

@@ -1,10 +1,13 @@
 import csv
+import json
 import tempfile
 import unittest
 from pathlib import Path
 
+import joblib
+
 from mheel.experiments import run_experiments
-from mheel.io import write_csv
+from mheel.io import sha256, write_csv
 
 
 class ExperimentTests(unittest.TestCase):
@@ -32,6 +35,14 @@ class ExperimentTests(unittest.TestCase):
             for row in rows:
                 keys.setdefault(row["model"], set()).add((row["segment_id"], row["target_quarter"]))
             self.assertEqual(keys["xgboost_sand_season"], keys["xgboost_weather"])
+            artifacts = json.loads((root / "one/model_artifacts.json").read_text())
+            self.assertEqual(len(artifacts), 3)
+            for record in artifacts:
+                path = root / "one" / record["artifact"]
+                self.assertEqual(sha256(path), record["sha256"])
+                bundle = joblib.load(path)
+                self.assertTrue(bundle["synthetic"])
+                self.assertEqual(bundle["fold"], "holdout_b")
 
 
 if __name__ == "__main__":

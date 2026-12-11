@@ -5,10 +5,79 @@ from pathlib import Path
 from typing import Any
 
 import geopandas as gpd
+import pandas as pd
 import requests
-from shapely.geometry import mapping
+from shapely.geometry import mapping, shape
+from urllib.parse import urlparse
 
 from .io import write_csv, write_json
+
+
+def inventory_archive_scenes(config: dict, root: Path) -> dict:
+    """Inventory catalogue coverage independently of raster acquisition."""
+    buffers = gpd.read_file(root / "data/processed/geometry.gpkg", layer="buffers_200m").to_crs(4326)
+    periods = pd.period_range(config["archive"]["start"], config["archive"]["end"], freq="Q")
+    endpoint = config["sources"]["sentinel_stac"].rstrip("/") + "/search"
+    output = root / config["paths"]["outputs"] / "satellite" / "archive_inventory"
+    summary = []
+    with requests.Session() as session:
+        for corridor in config["corridors"]:
+            key = corridor["id"]
+            selected = buffers[buffers.corridor_id == key]
+            footprint = selected.union_all()
+            for quarter in periods:
+                path = output / key / f"{quarter}.json"
+                if path.exists():
+                    import json
+                    cached = json.loads(path.read_text())
+                    if cached["summary"]["status"] == "catalogue_complete":
+                        summary.append(cached["summary"])
+                        continue
+                payload = {
+                    "collections": [config["sources"]["sentinel_collection"]],
+                    "bbox": list(footprint.bounds),
+                    "datetime": f"{quarter.start_time:%Y-%m-%d}T00:00:00Z/{quarter.end_time:%Y-%m-%d}T23:59:59Z",
+                    "query": {"eo:cloud_cover": {"lte": config["pilot"]["max_cloud_percent"]}},
+                    "limit": 100,
+                }
+                items = {}
+                segments = set()
+                result = {"corridor_id": key, "quarter": str(quarter), "segments": len(selected)}
+                try:
+                    url, method, body = endpoint, "POST", payload
+                    for _ in range(100):
+                        if urlparse(url).netloc != urlparse(endpoint).netloc:
+                            raise ValueError("unexpected pagination host")
+                        response = session.request(method, url, json=body, timeout=(15, 90))
+                        response.raise_for_status()
+                        page = response.json()
+                        for item in page["features"]:
+                            geometry = shape(item["geometry"])
+                            if item["id"] in items or not footprint.intersects(geometry):
+                                continue
+                            ids = selected.loc[selected.intersects(geometry), "segment_id"].tolist()
+                            segments.update(ids)
+                            items[item["id"]] = {
+                                "scene_id": item["id"], "acquisition_utc": item["properties"]["datetime"],
+                                "segment_ids": ids,
+                                "item_url": next(link["href"] for link in item["links"] if link["rel"] == "self"),
+                            }
+                        link = next((link for link in page.get("links", []) if link["rel"] == "next"), None)
+                        if link is None:
+                            break
+                        url, method = link["href"], link.get("method", "GET").upper()
+                        body = ({**payload, **link.get("body", {})} if link.get("merge") else link.get("body")) if method == "POST" else None
+                    else:
+                        raise ValueError("catalogue pagination limit exceeded")
+                    result["status"] = "catalogue_complete"
+                except (requests.RequestException, KeyError, ValueError) as exc:
+                    result.update(status="failed", error_type=type(exc).__name__)
+                result.update(scene_count=len(items), segments_with_catalogue_scenes=len(segments))
+                write_json(path, {"query": payload, "summary": result, "scenes": list(items.values())})
+                summary.append(result)
+    fields = ["corridor_id", "quarter", "segments", "status", "scene_count", "segments_with_catalogue_scenes", "error_type"]
+    write_csv(output / "coverage.csv", summary, fields)
+    return {"complete": sum(row["status"] == "catalogue_complete" for row in summary), "batches": len(summary)}
 
 
 def inventory_pilot_scenes(config: dict[str, Any], root: Path) -> dict[str, Any]:
