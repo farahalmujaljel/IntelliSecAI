@@ -117,6 +117,15 @@ class OData:
         return {"http_status": 206, "bytes_received": 1024, "jp2_signature": True}
 
     def download(self, url, target: Path, *, max_bytes=None):
+        for attempt in range(3):
+            try:
+                return self._download_once(url, target, max_bytes=max_bytes)
+            except (requests.exceptions.ChunkedEncodingError, requests.ConnectionError, requests.Timeout):
+                if attempt == 2:
+                    raise ODataError("asset body interrupted after three attempts") from None
+                sleep(2 ** attempt)
+
+    def _download_once(self, url, target: Path, *, max_bytes=None):
         target.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as handle:
             temporary = Path(handle.name)

@@ -1,6 +1,7 @@
 """Native Sentinel-2 acquisition and review composites for the configured pilot."""
 from collections import defaultdict
 import json
+import re
 from pathlib import Path
 import shutil
 from tempfile import NamedTemporaryFile
@@ -67,6 +68,7 @@ def build_satellite_review(config, root, limit=None, quick_q2=False, archive_bat
         scene = row["scene_id"]
         audit = {"scene_id": scene, "acquisition_utc": row["acquisition_utc"]}
         audits.append(audit)
+        request_stage = "checkpoint replay"
         try:
             quarter = (int(row["acquisition_utc"][5:7]) - 1) // 3 + 1
             shared_stage = archive_batch.get("shared_stage") if archive_batch else None
@@ -86,12 +88,14 @@ def build_satellite_review(config, root, limit=None, quick_q2=False, archive_bat
                         candidate.unlink(missing_ok=True)
                 write_json(review / "scene_audit.json", audits)
                 continue
+            request_stage = "credential lookup"
             if client is None:
                 login = credentials()
                 if not login:
                     raise RuntimeError("CDSE Keychain login unavailable")
                 client = OData(login)
             name = scene + ".SAFE"
+            request_stage = "STAC item"
             response = requests.get(row["item_url"], timeout=30)
             response.raise_for_status()
             item = response.json()
@@ -99,6 +103,7 @@ def build_satellite_review(config, root, limit=None, quick_q2=False, archive_bat
                 f"{scene[11:15]}-{scene[15:17]}-{scene[17:19]}"
             ):
                 raise ValueError("STAC identity or acquisition date mismatch")
+            request_stage = "OData catalogue lookup"
             product = client.resolve(name)
             audit.update(product_uuid=product, assets={})
             assets = {}
@@ -107,7 +112,27 @@ def build_satellite_review(config, root, limit=None, quick_q2=False, archive_bat
             if budget:
                 staged_files = stage.glob("*") if shared_stage else (review / "_stage").glob("*/*")
                 peak = sum(path.stat().st_size for path in staged_files if path.is_file())
+            if budget and archive_batch.get("reserve_scene"):
+                missing = 0
+                for band in (*BANDS, "product_metadata"):
+                    href = item["assets"][band]["href"]
+                    native = cache / product / Path(href).name
+                    if native.exists() or (stage / native.name).exists():
+                        continue
+                    request_stage = f"size probe {band}"
+                    with client.open(client.url(product, name, href), "bytes=0-0") as response:
+                        match = re.fullmatch(r"bytes 0-0/(\d+)", response.headers.get("Content-Range", ""))
+                        if not match:
+                            raise ValueError("missing exact native size")
+                        missing += int(match[1])
+                request_stage = "staging reservation"
+                required = peak + missing
+                if missing > shutil.disk_usage(root).free - 8 * 1024**3:
+                    raise ValueError("insufficient disk headroom for scene reservation")
+                budget = max(archive_batch["stage_bytes"], required)
+                audit.update(stage_cap_bytes=budget, reserved_stage_bytes=required)
             for band in (*BANDS, "product_metadata"):
+                request_stage = f"native asset {band}"
                 href = item["assets"][band]["href"]
                 target = cache / product / Path(href).name
                 temporary_stage = bool(budget and not target.exists())
@@ -127,6 +152,7 @@ def build_satellite_review(config, root, limit=None, quick_q2=False, archive_bat
                 audit["assets"][band] = {"sha256": sha256(target), "asset": str(target.relative_to(root))}
                 if temporary_stage:
                     audit["assets"][band]["temporary_stage"] = True
+            request_stage = "raster and crop validation"
             xml = ElementTree.parse(assets["product_metadata"])
             scale = float(xml.findtext(".//BOA_QUANTIFICATION_VALUE"))
             offsets = {int(node.attrib["band_id"]): float(node.text)
@@ -184,7 +210,19 @@ def build_satellite_review(config, root, limit=None, quick_q2=False, archive_bat
                     return []
             scenes[quarter].append((scene, bands, valid))
         except Exception as exc:
-            audit.update(status="failed", error_type=type(exc).__name__)
+            response = getattr(exc, "response", None)
+            status = getattr(response, "status_code", None)
+            status_match = re.search(r"\bHTTP (\d{3})\b", str(exc))
+            safe_message = next((message for message in (
+                "native asset exceeds staging budget", "no staging space within budget",
+                "incomplete native asset", "asset body interrupted after three attempts",
+                "download connection failed", "download retries exhausted", "invalid JP2 signature",
+                "missing exact native size", "insufficient disk headroom for scene reservation",
+                "crop checkpoint failed validation", "CDSE Keychain login unavailable",
+            ) if str(exc) == message), type(exc).__name__)
+            audit.update(status="failed", error_type=type(exc).__name__, request_stage=request_stage,
+                         http_status=status or (int(status_match[1]) if status_match else None),
+                         error_message=safe_message)
         audit_name = "crop_attempt_audit.json" if archive_batch and archive_batch.get("checkpoint_only") else "scene_audit.json"
         write_json(review / audit_name, audits)
 
