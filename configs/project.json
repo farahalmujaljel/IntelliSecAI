@@ -27,6 +27,7 @@
       "ahsa_riyadh": {"file_id": "10sVu1UKmVUzym6dsVm9cG9ogXlJlokpb", "filename": "Al_Ahsa_Riyadh_Route5_2km_Study_Area.kmz"}
     },
     "weather_dataset": "reanalysis-era5-land-timeseries",
+    "cdse_backend": "odata",
     "sentinel_stac": "https://stac.dataspace.copernicus.eu/v1",
     "sentinel_collection": "sentinel-2-l2a"
   },

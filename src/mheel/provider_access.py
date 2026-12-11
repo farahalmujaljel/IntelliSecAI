@@ -68,7 +68,7 @@ def check_cds(config: dict[str, Any], root: Path) -> dict[str, Any]:
     return result
 
 
-def check_cdse(config: dict[str, Any], root: Path) -> dict[str, Any]:
+def check_cdse_s3(config: dict[str, Any], root: Path) -> dict[str, Any]:
     output = root / config["paths"]["outputs"] / "access"
     result: dict[str, Any] = {
         "provider": "Copernicus Data Space Ecosystem S3",
@@ -78,12 +78,12 @@ def check_cdse(config: dict[str, Any], root: Path) -> dict[str, Any]:
     }
     if not _configured_cdse():
         result.update({"status": "blocked_missing_credentials", "retrieval_attempted": False, "required_action": "Generate CDSE S3 access/secret keys and configure standard AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY or ~/.aws/credentials."})
-        write_json(output / "cdse.json", result)
+        write_json(output / "cdse_s3.json", result)
         return result
     inventory = root / config["paths"]["outputs"] / "satellite" / "pilot_scene_inventory.csv"
     if not inventory.exists():
         result.update({"status": "blocked_missing_scene_inventory", "retrieval_attempted": False})
-        write_json(output / "cdse.json", result)
+        write_json(output / "cdse_s3.json", result)
         return result
     with inventory.open(encoding="utf-8", newline="") as handle:
         rows = list(csv.DictReader(handle))
@@ -104,7 +104,45 @@ def check_cdse(config: dict[str, Any], root: Path) -> dict[str, Any]:
         result.update({"status": "sample_verified", "retrieval_attempted": True, "range_checks": checks})
     except Exception as exc:
         result.update({"status": "retrieval_failed", "retrieval_attempted": True, "error_type": type(exc).__name__, "error_summary": _safe_error(exc)})
-    write_json(output / "cdse.json", result)
+    write_json(output / "cdse_s3.json", result)
+    return result
+
+
+def check_cdse(config: dict[str, Any], root: Path) -> dict[str, Any]:
+    if config.get("sources", {}).get("cdse_backend", "s3") == "s3":
+        return check_cdse_s3(config, root)
+    from .cdse_odata import OData, credentials
+
+    outputs = root / config["paths"]["outputs"]
+    result = {"backend": "odata", "checked_utc": datetime.now(timezone.utc).isoformat(),
+              "status": "blocked_missing_credentials", "retrieval_attempted": False}
+    result["prior_manual_evidence"] = {
+        "source": "operator report",
+        "odata_oauth_http_status": 200,
+        "odata_product_uuid": "4365b9f6-704e-4a07-a755-e94b505e021e",
+        "odata_assets_with_verified_1024_byte_jp2_range": ["B04_10m", "B08_10m", "B11_20m", "SCL_20m"],
+        "s3_reported_errors": ["SignatureDoesNotMatch", "InvalidAccessKeyId"],
+    }
+    try:
+        login = credentials()
+        if login:
+            result["retrieval_attempted"] = True
+            client = OData(login)
+            with (outputs / "satellite/pilot_scene_inventory.csv").open(newline="") as handle:
+                scene = next(row for row in csv.DictReader(handle)
+                             if row["scene_id"] == "S2B_MSIL2A_20240102T072319_N0510_R006_T39RUJ_20240102T085803")
+            name = scene["scene_id"] + ".SAFE"
+            product = client.resolve(name)
+            item = requests.get(scene["item_url"], timeout=30)
+            item.raise_for_status()
+            assets = item.json()["assets"]
+            result.update(product=name, product_uuid=product, range_checks={})
+            for band in ("B04_10m", "B08_10m", "B11_20m", "SCL_20m"):
+                result["range_checks"][band] = client.probe(client.url(product, name, assets[band]["href"]))
+            result["status"] = "sample_verified"
+    except Exception as exc:
+        result.update(status="retrieval_failed", error_type=type(exc).__name__)
+    write_json(outputs / "access/cdse.json", result)
     return result
 
 

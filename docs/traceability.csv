@@ -3,7 +3,7 @@ Source inventory and checksums,Farah/Raneem,mheel inventory,outputs/inventory/fi
 Corridor-part-quarter inventory,Farah/Raneem,mheel inventory,outputs/inventory/corridor_quarter_status.csv,Four corridors x 20 quarters with stage statuses,implemented-real-road-and-pilot-metadata-status
 Geometry and 1 km buffers,Farah,mheel import-roads,data/processed/geometry.gpkg,Feature/ID/field/CRS QA,real-source-import-verified-789-segments
 Quarterly Sentinel-2 composites,Farah,mheel satellite-inventory,data/interim/composites,Scene/SCL/coverage provenance,metadata-real-53-scenes-pixels-blocked-credentials
-CDSE minimal access check,Farah,mheel access-check,outputs/access/cdse.json,1 KiB range from B04 B08 B11 and SCL,implemented-blocked-no-S3-credentials
+CDSE minimal access check,Farah,mheel access-check,outputs/access/cdse.json,1 KiB JP2 range from B04 B08 B11 and SCL,OData-manual-probe-reported-passed-integrated-probe-awaiting-authentication
 Annotation protocol and packet,Alaa,docs/annotation_guide.md,data/raw/annotations/review_packets/pilot_reference_review_packet.csv,Grouped split and required metadata,real-scenes-packet-exported-human-labels-missing
 Frozen sand target,Aryam,mheel.imagery and mheel.targets,data/processed/targets.csv,Unknown excluded and low coverage missing,implemented-fixture-tested-rule-provisional
 Independent mapping QA,Lina,pending completed labels,outputs/qa/mapping,Assessment labels never used for calibration,blocked-human-assessment-labels

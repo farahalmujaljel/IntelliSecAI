@@ -28,6 +28,10 @@ Do not commit restricted or large raw data. Record Drive IDs/provider IDs and ch
 
 ## Current exact access actions
 
+The current configuration selects CDSE OData. Run `.venv/bin/mheel access-check` in a local terminal and enter the CDSE username and password at the prompts. For longer runs, create a generic password in macOS Keychain Access with service name `mheel-cdse` and the CDSE username as the account. Set `CDSE_USERNAME` to that account before running the command. Select `s3` in `sources.cdse_backend` only when using the separate S3 backend.
+
+An OData range probe checks access and JP2 signatures. Raster validation requires decoding native JP2 files and reading the associated L2A metadata. OData Nodes supports downloading individual files. The probe's HTTP byte ranges refer to file offsets. Crop geographic windows after decoding with a geospatial raster reader. See the [CDSE OData documentation](https://documentation.dataspace.copernicus.eu/APIs/OData.html).
+
 - CDS: configured and one-day real sample verified on 11 December 2026. The bounded seven-cell 2024 Q1–Q2 retrieval is dependency-ready.
 - Sentinel-2 pixels: configure an approved Copernicus Data Space download method. The official STAC returns `s3://eodata/...` assets; authenticated CDSE S3 credentials or an approved token-based download provider is required. Metadata search itself is public and already works.
 - Reference evidence: assign and complete `data/raw/annotations/review_packets/pilot_reference_review_packet.csv`, keeping assessment samples separate before freezing the mapping rule.
