@@ -31,6 +31,10 @@ Archive segment ordering prefers the largest count of validated weather quarters
 
 Use `--share-scenes` with bounded staging and at least two segments for native product fan-out within one corridor-quarter. One existing cached Abqaiq–Salasil product produced two verified aligned crops without new downloads. Staged inputs are kept through all requested crop checkpoints before reclamation. The regression fixture checks shared-stage retention and verifies that existing cache files are preserved.
 
+The cached-product crop benchmark in `outputs/satellite/cached_window_benchmark.json` compared seven alternating warm-cache runs of explicit Rasterio source windows against production WarpedVRT. B04, B08, B11, SCL and valid masks matched exactly on the 10 m buffer grid. Median times were 0.129 s for the explicit window and 0.126 s for the existing route. Both used zero network bytes. Source-window bytes measure decoded arrays and do not measure physical JP2 reads. Keep the existing shared-product native staging route.
+
+After the full Salwa 2021Q1 batch publishes, `.venv/bin/python scripts/estimate_salwa_remaining.py --q1-start-epoch 1796979866` measures elapsed batch time and estimates remaining Q2 and Q3 scenes at the observed Q1 rate. Run `.venv/bin/python scripts/verify_salwa_sequence.py` after all three publish and the exploratory targets are refreshed.
+
 ## Human target handoff
 
 Use the [annotation guide](annotation_guide.md). Return a reviewed CSV with sample ID, group, split, dated reference source, evidence type, label, confidence and annotator. Stage it with `.venv/bin/python scripts/import_reference_labels.py REVIEWED.csv outputs/qa/reference_development`. Reserve independent groups for assessment.

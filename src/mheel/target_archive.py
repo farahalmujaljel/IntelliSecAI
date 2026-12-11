@@ -161,10 +161,16 @@ def build_targets(config, root, *, exploratory=False):
                         "target_quarter", "role", "reason"]
         write_csv(base / "matched_split.csv", splits, split_fields)
         cohorts = {}
+        unique_segments = {}
         for corridor in config["corridors"]:
             fold = "holdout_" + corridor["id"]
             cohorts[fold] = {role: sum(row["fold"] == fold and row["role"] == role for row in splits)
                              for role in ("train", "validation", "test")}
+            unique_segments[fold] = {
+                role: len({(row["corridor_id"], row["segment_id"]) for row in splits
+                           if row["fold"] == fold and row["role"] == role})
+                for role in ("train", "validation", "test")
+            }
         seasons = [f"{year}Q{season}"
                    for year in range(int(config["archive"]["start"][:4]), int(config["archive"]["end"][:4]) + 1)
                    for season in range(1, 5)]
@@ -202,7 +208,7 @@ def build_targets(config, root, *, exploratory=False):
                                                 "blockers_can_overlap": True,
                                                 "blockers": [{"fold": fold, "role": role, **counts}
                                                              for (fold, role), counts in sorted(blockers.items())],
-                                                "folds": cohorts})
+                                                "folds": cohorts, "unique_segments_by_fold": unique_segments})
     return len(rows)
 
 
