@@ -282,6 +282,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--config", default="configs/paper_2027.json")
     subparsers = parser.add_subparsers(dest="command", required=True)
     subparsers.add_parser("satellite-archive-inventory").set_defaults(function=satellite_archive_inventory)
+    def paper_audit(args):
+        from .paper_audit import build_paper_audit
+        result = build_paper_audit(*_config(args))
+        print(f"paper audit: {result['segment_quarter_rows']} rows; "
+              f"{result['eligible_forecast_rows']} eligible")
+        return 0
+    subparsers.add_parser("paper-audit").set_defaults(function=paper_audit)
     batch = subparsers.add_parser("satellite-archive-batch")
     batch.add_argument("corridor")
     batch.add_argument("quarter")

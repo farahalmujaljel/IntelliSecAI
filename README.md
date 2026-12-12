@@ -25,11 +25,14 @@ CLI default. The broader MHEEL graduation-project geometry and
   exploratory outputs are active and remain provisional.
 - Sentinel-2 catalogue coverage exists for all 414 segments in all 20 quarters
   from 2021Q1 through 2025Q4 (3,215 catalogue acquisitions summed across the
-  two corridor-quarter inventories), but pixel
-  processing is complete for only Al-Ahsa–Salwa s0001 in 2021Q1. There are no
-  complete consecutive lag/issue/target quarters.
+  two corridor-quarter inventories), but pixel processing is complete for only
+  Al-Ahsa–Salwa s0001 in 2021Q1. A resumable 2021Q2 checkpoint has 1/35 scenes
+  processed and zero accepted. There are no complete consecutive
+  lag/issue/target quarters.
 - ERA5-Land is complete for all 5,220 Batha–Haradh segment-quarters and for
-  3,040 of 3,060 Salwa segment-quarters; Salwa s0151 is missing in all 20.
+  3,040 of 3,060 Salwa segment-quarters. The recovered CDS response for Salwa
+  s0151's 24.8°N, 50.8°E grid cell contains only non-finite values for all five
+  variables, so those 20 rows remain explicitly excluded.
 - The verified development table has 18 labels (12 sand, 6 non-sand) across
   Salwa s0050 and Batha–Haradh s0154, but the mapping rule is not frozen. No
   unused active-corridor site with independently verified two-class labels is
@@ -155,6 +158,7 @@ config makes the scope auditable even though it is the CLI default:
 .venv/bin/mheel --config configs/paper_2027.json weather-plan
 .venv/bin/mheel --config configs/paper_2027.json weather-archive --snapshot
 .venv/bin/python scripts/check_sand_development.py
+.venv/bin/mheel --config configs/paper_2027.json paper-audit
 .venv/bin/mheel --config configs/paper_2027.json build-targets
 .venv/bin/mheel --config configs/paper_2027.json build-panel
 .venv/bin/mheel --config configs/paper_2027.json validate-panel
@@ -171,10 +175,23 @@ Geometry QA and the paper map are written to
 `outputs/qa/paper_study_geometry_verification.json` and
 `outputs/qa/paper_study_area.pdf`. Development comparisons are under
 `outputs/review/sand_mapping_cross_corridor_followup/exploratory_logistic/`.
+The 8,280-row readiness manifest and exact resume state are written to
+`outputs/paper_2027/segment_quarter_audit.csv` and
+`outputs/paper_2027/resume_status.json`.
 When supported, canonical targets, panel, splits, models, predictions, and
 metrics are written under `data/processed/targets.csv`,
 `data/processed/panel.csv`, `outputs/splits/`, `outputs/models/`, and
 `outputs/results/`.
+
+Resume the smallest active satellite cohort with:
+
+```bash
+.venv/bin/mheel --config configs/paper_2027.json satellite-archive-batch ahsa_salwa 2021Q2 --stage-mib 400 --segments 1 --scenes 2
+```
+
+The command reuses the verified first crop, holds one writer lock and stages at
+most 400 MiB of native data. Remove `--scenes 2` only when the bounded resume is
+stable enough to complete all 35 scenes for Salwa s0001 in 2021Q2.
 Downstream commands stop when real inputs are unavailable and do not manufacture
 observations. Full operational and resume commands are in
 [the runbook](docs/runbook.md); methods and limitations are in

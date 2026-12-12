@@ -22,8 +22,8 @@ full source package still contains 789 segments across four MHEEL corridors.
 | Input | Al-Ahsa–Salwa | Al-Batha–Haradh |
 |---|---|---|
 | Sentinel-2 catalogue | 20/20 quarters; 1,570 acquisitions; 52–109 per quarter; all 153 segments intersect catalogue scenes | 20/20 quarters; 1,645 acquisitions; 55–110 per quarter; all 261 segments intersect catalogue scenes |
-| Fully processed, SCL-masked segment-quarters | s0001 in 2021Q1 only; 29/29 catalogue scenes validated | 0 |
-| ERA5-Land | 3,040/3,060 segment-quarters; s0151 missing in all 20 quarters | 5,220/5,220 segment-quarters |
+| Fully processed, SCL-masked segment-quarters | s0001 in 2021Q1 only; 29/29 catalogue scenes validated. Q2 has one additional validated scene checkpoint but no accepted composite. | 0 |
+| ERA5-Land | 3,040/3,060 segment-quarters. CDS returned all five variables as non-finite at 24.8°N, 50.8°E, so s0151 is explicitly rejected in all 20 quarters. | 5,220/5,220 segment-quarters |
 | Dated confirmed development labels | s0050, Sentinel-2 2021-11-15 / reference 2021-11-17: 7 sand, 2 non-sand | s0154, Sentinel-2 2024-09-25 / reference 2024-09-24: 5 sand, 4 non-sand |
 | Independent two-class assessment labels | 0 | 0; s0150 was previously reviewed and is diagnostic only |
 
@@ -63,4 +63,12 @@ Local evidence paths (ignored research artifacts) are:
 - `outputs/satellite/bounded_archive_review/ahsa_salwa-s0001/2021Q1/`
 - `outputs/weather/archive_quarter_coverage.csv`
 - `outputs/review/sand_mapping_cross_corridor_followup/`
+- `outputs/paper_2027/segment_quarter_audit.csv`
+- `outputs/paper_2027/resume_status.json`
+
+The tested immediate resume command is:
+
+```bash
+.venv/bin/mheel --config configs/paper_2027.json satellite-archive-batch ahsa_salwa 2021Q2 --stage-mib 400 --segments 1 --scenes 2
+```
 
