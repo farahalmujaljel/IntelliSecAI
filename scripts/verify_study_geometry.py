@@ -1,4 +1,5 @@
-"""Audit the existing approved source archive and render the study-area map."""
+"""Audit the approved source archive and render the configured study scope."""
+import argparse
 import json
 import geopandas as gpd
 import matplotlib.pyplot as plt
@@ -8,7 +9,10 @@ from mheel.io import load_config, read_csv, sha256, write_json
 
 
 def main():
-    config, root = load_config("configs/project.json")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--config", default="configs/paper_2027.json")
+    args = parser.parse_args()
+    config, root = load_config(args.config)
     processed = root / "data/processed"
     provenance = json.loads((processed / "road_source_provenance.json").read_text())
     assert provenance["drive_folder_id"] == config["sources"]["roads_drive_folder_id"]
@@ -28,8 +32,8 @@ def main():
     assert set(segments.segment_id) == set(buffers.index)
     assert segments.crs == buffers.crs and segments.crs.to_epsg() == 32639
     assert segments.is_valid.all() and buffers.is_valid.all()
-    counts = segments.groupby("corridor_id").size().to_dict()
-    assert counts == {"abqaiq_salasil": 47, "ahsa_riyadh": 328, "ahsa_salwa": 153, "batha_haradh": 261}
+    all_counts = segments.groupby("corridor_id").size().to_dict()
+    assert all_counts == {"abqaiq_salasil": 47, "ahsa_riyadh": 328, "ahsa_salwa": 153, "batha_haradh": 261}
     for key, group in segments.groupby("parent_source_key"):
         ordered = group.sort_values("chainage_start_m")
         assert np.isclose(ordered.chainage_start_m.iloc[0], 0)
@@ -41,21 +45,30 @@ def main():
         assert np.isclose(row.geometry.length, row.length_m)
         expected = row.geometry.buffer(distance, cap_style=2)
         assert expected.symmetric_difference(buffers.loc[row.segment_id].geometry).area < 0.01
-    extent = [float(value) for value in segments.total_bounds]
+    active_ids = {item["id"] for item in config["corridors"]}
+    active = segments[segments.corridor_id.isin(active_ids)].copy()
+    assert set(active.corridor_id) == active_ids
+    counts = active.groupby("corridor_id").size().to_dict()
+    lengths_m = active.groupby("corridor_id").length_m.sum().to_dict()
+    extent = [float(value) for value in active.total_bounds]
     output = root / config["paths"]["outputs"] / "qa"
-    write_json(output / "study_geometry_verification.json", {
-        "counts": counts, "source_files": provenance["files"], "extent_epsg32639": extent,
-        "shortest_segment_m": float(segments.length_m.min()),
-        "longest_segment_m": float(segments.length_m.max()), "buffer_each_side_m": distance,
+    stem = "paper_study" if args.config.endswith("paper_2027.json") else "study"
+    write_json(output / f"{stem}_geometry_verification.json", {
+        "configured_corridors": sorted(active_ids), "counts": counts,
+        "lengths_m": lengths_m, "total_segments": int(len(active)),
+        "total_length_m": float(active.length_m.sum()), "all_source_counts": all_counts,
+        "source_files": provenance["files"], "extent_epsg32639": extent,
+        "shortest_segment_m": float(active.length_m.min()),
+        "longest_segment_m": float(active.length_m.max()), "buffer_each_side_m": distance,
     })
     fig, ax = plt.subplots(figsize=(6.4, 4.3), layout="constrained")
     labels = {item["id"]: item["name"] for item in config["corridors"]}
-    segments.assign(corridor=segments.corridor_id.map(labels)).plot(
+    active.assign(corridor=active.corridor_id.map(labels)).plot(
         ax=ax, column="corridor", categorical=True, legend=True, linewidth=1.2,
     )
     ax.set(xlabel="UTM zone 39N easting (m)", ylabel="Northing (m)")
-    fig.savefig(output / "study_area.svg")
-    fig.savefig(output / "study_area.pdf")
+    fig.savefig(output / f"{stem}_area.svg")
+    fig.savefig(output / f"{stem}_area.pdf")
 
 
 if __name__ == "__main__":

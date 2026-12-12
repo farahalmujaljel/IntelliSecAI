@@ -1,0 +1,42 @@
+{
+  "project_version": "0.1.0",
+  "scope": "IntelliSecAI 2027 paper",
+  "seed": 20271210,
+  "archive": {"start": "2021-01-01", "end": "2025-12-31"},
+  "corridors": [
+    {"id": "ahsa_salwa", "name": "Al-Ahsa–Salwa"},
+    {"id": "batha_haradh", "name": "Al-Batha–Haradh"}
+  ],
+  "paths": {
+    "roads": "data/raw/roads",
+    "satellite": "data/raw/satellite",
+    "weather": "data/raw/weather",
+    "annotations": "data/raw/annotations",
+    "targets": "data/processed/targets.csv",
+    "panel": "data/processed/panel.csv",
+    "outputs": "outputs"
+  },
+  "sources": {
+    "roads_drive_folder_id": "1Dw_tmiDAKgBzWXGghc6wnmp6Uu7-aFE8",
+    "roads_drive_folder_url": "https://drive.google.com/drive/u/0/folders/1Dw_tmiDAKgBzWXGghc6wnmp6Uu7-aFE8",
+    "roads": {
+      "batha_haradh": {"file_id": "1y4QnItx-MbKElMl2m7MPv30okMKyEmWj", "filename": "Haradh_Al_Batha_GeoJSON_2km_Study_Area.kmz"},
+      "ahsa_salwa": {"file_id": "1xNfbLtuJdQbYM0Wap_bYy_mrfBC0yKPz", "filename": "Al_Ahsa_Salwa_Route3_2km_Study_Area.kmz"},
+      "abqaiq_salasil": {"file_id": "1wf9Eq4tLCgK9Hjy2cirboq7B-1wLqWYj", "filename": "Abqaiq_Salasil_Route4_2km_Study_Area.kmz"},
+      "ahsa_riyadh": {"file_id": "10sVu1UKmVUzym6dsVm9cG9ogXlJlokpb", "filename": "Al_Ahsa_Riyadh_Route5_2km_Study_Area.kmz"}
+    },
+    "weather_dataset": "reanalysis-era5-land-timeseries",
+    "cdse_backend": "odata",
+    "sentinel_stac": "https://stac.dataspace.copernicus.eu/v1",
+    "sentinel_collection": "sentinel-2-l2a"
+  },
+  "geometry": {"segment_length_m": 1000, "buffer_each_side_m": 200},
+  "pilot": {"corridor_id": "ahsa_salwa", "start": "2021-01-01", "end": "2021-03-31", "max_cloud_percent": 30},
+  "target": {"version": "sand-rule-unfrozen", "minimum_valid_coverage": null},
+  "forecast": {
+    "issue_day_offset": 0,
+    "retrospective_availability_assumption": "Quarter-end inputs are treated as available at the next quarter boundary; product publication latency is not yet verified."
+  },
+  "splits": {"train_target_years": [2021, 2022, 2023], "validation_target_years": [2024], "test_target_years": [2025]},
+  "large_change_threshold_pp": 10.0
+}

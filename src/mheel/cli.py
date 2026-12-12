@@ -279,7 +279,7 @@ def pilot_forecast(args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="mheel")
-    parser.add_argument("--config", default="configs/project.json")
+    parser.add_argument("--config", default="configs/paper_2027.json")
     subparsers = parser.add_subparsers(dest="command", required=True)
     subparsers.add_parser("satellite-archive-inventory").set_defaults(function=satellite_archive_inventory)
     batch = subparsers.add_parser("satellite-archive-batch")

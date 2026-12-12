@@ -1,12 +1,21 @@
 # MHEEL IntelliSecAI sand-cover forecasting
 
 MHEEL is a reproducible Python pipeline for quarter-ahead forecasting of mapped
-sand cover along four Saudi road corridors (2021–2025). It keeps verified real
+sand cover along two Saudi road corridors (2021–2025): Al-Ahsa–Salwa and
+Al-Batha–Haradh. It keeps verified real
 observations separate from synthetic fixtures and never converts unavailable or
 low-coverage observations to zero.
 
-## Project status (11 December 2026)
+The IntelliSecAI 2027 paper uses `configs/paper_2027.json`, which is also the
+CLI default. The broader MHEEL graduation-project geometry and
+`configs/project.json` retain Al-Ahsa–Riyadh and Abqaiq–Salasil for later work.
 
+## Paper status (12 December 2026)
+
+- The verified paper geometry contains 414 approximately 1 km segments:
+  153 on Al-Ahsa–Salwa (152.7227 km) and 261 on Al-Batha–Haradh
+  (260.6728 km), totaling 413.3955 km. Terminal segments are retained and each
+  segment has a flat-ended 200 m buffer on each side.
 - The geometry, provider inventory/access checks, resumable weather and
   satellite archive paths, target/panel builders, temporal splits, baselines,
   modeling, and reporting paths are implemented.
@@ -14,10 +23,25 @@ low-coverage observations to zero.
   Synthetic outputs are marked `synthetic_fixture_not_research`.
 - Real weather pilot acquisition is verified. Satellite archive processing and
   exploratory outputs are active and remain provisional.
-- The mapping rule is not frozen, reference labels are incomplete, and full
-  real-data model training/evaluation is not yet claimed.
+- Sentinel-2 catalogue coverage exists for all 414 segments in all 20 quarters
+  from 2021Q1 through 2025Q4 (3,215 catalogue acquisitions summed across the
+  two corridor-quarter inventories), but pixel
+  processing is complete for only Al-Ahsa–Salwa s0001 in 2021Q1. There are no
+  complete consecutive lag/issue/target quarters.
+- ERA5-Land is complete for all 5,220 Batha–Haradh segment-quarters and for
+  3,040 of 3,060 Salwa segment-quarters; Salwa s0151 is missing in all 20.
+- The verified development table has 18 labels (12 sand, 6 non-sand) across
+  Salwa s0050 and Batha–Haradh s0154, but the mapping rule is not frozen. No
+  unused active-corridor site with independently verified two-class labels is
+  yet available. Batha–Haradh s0150 is diagnostic only; Riyadh is outside this
+  paper.
+- Usable paper target segments, model-evaluation segments, and eligible
+  chronological forecast rows are therefore all zero (zero for every possible
+  target period from 2021Q2 through 2025Q4). No real forecasting
+  model, predictions, or performance metrics are claimed.
 
 Detailed evidence and current gates are in
+[the two-corridor readiness audit](docs/paper_2027_readiness.md),
 [the execution status](docs/execution_status_2026-12-11.md),
 [technical evidence index](docs/technical_evidence_index.md), and
 [study checklist](docs/study_execution_checklist.md).
@@ -42,7 +66,7 @@ python3 -m venv .venv
 .venv/bin/python -m pip install -e '.[all]'
 .venv/bin/mheel --help
 .venv/bin/python -m pytest -q
-.venv/bin/mheel --config configs/project.json synthetic-experiment
+.venv/bin/mheel synthetic-experiment
 test -f outputs/synthetic/results/experiment_report.json
 ```
 
@@ -56,7 +80,7 @@ py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[all]"
 .\.venv\Scripts\mheel.exe --help
 .\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\mheel.exe --config configs/project.json synthetic-experiment
+.\.venv\Scripts\mheel.exe synthetic-experiment
 Test-Path outputs\synthetic\results\experiment_report.json
 ```
 
@@ -86,7 +110,7 @@ Keychain exports. They are ignored by this repository.
 Validate each provider with:
 
 ```bash
-.venv/bin/mheel --config configs/project.json access-check
+.venv/bin/mheel access-check
 ```
 
 The generated access reports are sanitized; credentials are never research
@@ -121,20 +145,36 @@ must remain with the corresponding local artifact. See
 
 ## Research workflow
 
-After placing approved inputs, run the applicable commands in order:
+After placing approved inputs, run the paper workflow in order. The explicit
+config makes the scope auditable even though it is the CLI default:
 
 ```bash
-.venv/bin/mheel --config configs/project.json import-roads
-.venv/bin/mheel --config configs/project.json inventory
-.venv/bin/mheel --config configs/project.json satellite-inventory
-.venv/bin/mheel --config configs/project.json weather-plan
-.venv/bin/mheel --config configs/project.json access-check
-.venv/bin/mheel --config configs/project.json validate-panel
-.venv/bin/mheel --config configs/project.json split
-.venv/bin/mheel --config configs/project.json evaluate
+.venv/bin/python scripts/verify_study_geometry.py --config configs/paper_2027.json
+.venv/bin/mheel --config configs/paper_2027.json inventory
+.venv/bin/mheel --config configs/paper_2027.json satellite-archive-inventory
+.venv/bin/mheel --config configs/paper_2027.json weather-plan
+.venv/bin/mheel --config configs/paper_2027.json weather-archive --snapshot
+.venv/bin/python scripts/check_sand_development.py
+.venv/bin/mheel --config configs/paper_2027.json build-targets
+.venv/bin/mheel --config configs/paper_2027.json build-panel
+.venv/bin/mheel --config configs/paper_2027.json validate-panel
+.venv/bin/mheel --config configs/paper_2027.json split
+.venv/bin/mheel --config configs/paper_2027.json research-experiment
 ```
 
+The last five commands are expected to stop until a mapping method, independent
+two-class assessment, coverage threshold, and consecutive quarterly composites
+are approved. Exploratory or synthetic results are not paper results.
+
 Research artifacts remain under ignored `data/processed/` and `outputs/` paths.
+Geometry QA and the paper map are written to
+`outputs/qa/paper_study_geometry_verification.json` and
+`outputs/qa/paper_study_area.pdf`. Development comparisons are under
+`outputs/review/sand_mapping_cross_corridor_followup/exploratory_logistic/`.
+When supported, canonical targets, panel, splits, models, predictions, and
+metrics are written under `data/processed/targets.csv`,
+`data/processed/panel.csv`, `outputs/splits/`, `outputs/models/`, and
+`outputs/results/`.
 Downstream commands stop when real inputs are unavailable and do not manufacture
 observations. Full operational and resume commands are in
 [the runbook](docs/runbook.md); methods and limitations are in

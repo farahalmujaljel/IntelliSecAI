@@ -1,25 +1,29 @@
 \documentclass[conference,a4paper]{IEEEtran}
 \usepackage{graphicx}
-\title{Quarter-Ahead Forecasting of Sand Cover Along Saudi Road Corridors Using Satellite and Weather Data}
+\title{A Reproducible Two-Corridor Workflow for Quarter-Ahead Sand-Cover Forecasting in Eastern Saudi Arabia}
 \author{Author list and affiliations pending approval}
 \begin{document}
 \maketitle
 \begin{abstract}
-This study is designed to evaluate quarter-ahead forecasts of mapped sand cover within buffers around four road corridors in Saudi Arabia. The protocol combines Sentinel-2 Level-2A observations and historical ERA5-Land time series. The evaluation holds out both a corridor and a later year. This working draft describes the study design and data checks. Target assessment and held-out evaluation are pending.
+This study develops a reproducible workflow for quarter-ahead forecasts of mapped sand cover around the Al-Ahsa--Salwa and Al-Batha--Haradh corridors in Saudi Arabia. The protocol combines Sentinel-2 Level-2A observations and historical ERA5-Land time series. Verified geometry comprises 414 segments over 413.3955 km. Sentinel-2 catalogue and nearly complete weather coverage are available for 2021--2025, but independent two-class mapping assessment and consecutive quarterly mapped targets are not yet available. We therefore report workflow readiness and development diagnostics, not forecasting performance.
 \end{abstract}
 \section{Study Area and Data}
-The approved centerlines cover Abqaiq--Salasil, Al-Ahsa--Riyadh, Al-Ahsa--Salwa, and Al-Batha--Haradh. They yield 47, 328, 153, and 261 segments, respectively. Segmentation targets one kilometre and retains short terminal segments. The analysis uses flat-ended buffers extending 200 metres on each side in UTM zone 39N.
+The paper centerlines cover Al-Ahsa--Salwa and Al-Batha--Haradh. Direct measurement in UTM zone 39N gives 152.7227 km and 260.6728 km, respectively. Splitting at one-kilometre chainage and retaining the terminal remainders yields 153 and 261 segments (414 total). The analysis uses flat-ended buffers extending 200 metres on each side. Al-Ahsa--Riyadh and Abqaiq--Salasil remain in the broader MHEEL project but are outside this paper.
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{../outputs/qa/study_area.pdf}
-\caption{Approved road centerlines used to derive the segment buffers.}
+\includegraphics[width=\columnwidth]{../outputs/qa/paper_study_area.pdf}
+\caption{The two paper corridors and their 414 derived study segments.}
 \end{figure}
 \section{Target and Forecast Inputs}
 Sentinel-2 imagery is screened using scene classification and aligned to a common grid before quarterly compositing. The target is one hundred times the area mapped as sand divided by the valid observed area within the segment buffer. The target describes the surrounding corridor. Assessing pavement obstruction requires independent road-level evidence.
 
 Weather is drawn from the ERA5-Land hourly point time-series product. The weather audit verifies exact UTC hours, coordinates and five required variables. Quarterly precipitation is the sum of hourly depths. Predictor timestamps are bounded by the issue quarter and the outcome belongs to the exact following calendar quarter. The protocol assumes retrospective availability of quarter-end inputs.
 \section{Evaluation Protocol}
-Each fold excludes one corridor from fitting and tuning. Training uses target years 2021--2023 and validation uses 2024 on the other corridors. The excluded corridor is evaluated on 2025 targets. The planned comparisons are persistence, multiple linear regression and XGBoost, with a matched weather ablation and seasonal na\"ive on its eligible subset. Primary error is mean absolute error in percentage points. Mapping thresholds and model settings are frozen before the corresponding independent assessments.
+If coverage becomes sufficient, chronological training uses 2021--2023 targets, validation uses 2024, and testing uses 2025. Models are evaluated only on common held-out rows and compared with persistence; preprocessing is fitted within each training split. Primary error is mean absolute error in percentage points. Actual dates and segments will accompany saved split assignments. Mapping thresholds and model settings are frozen before their independent assessments.
 \section{Current Evidence and Limitations}
-The source geometry is available for all four corridors. The bounded weather pilot contains 94 validated segment-quarter rows. A real Sentinel-2 scene has passed full decoding and metadata checks for the first Abqaiq--Salasil segment. Independent target assessment and the confirmatory forecasting results remain pending. Bright bare soil, mixed pixels, observation coverage and publication latency are relevant limitations.
+Sentinel-2 catalogue inventory covers all 414 study segments in every quarter from 2021Q1 through 2025Q4. ERA5-Land covers all 5,220 Batha--Haradh segment-quarters and 3,040 of 3,060 Al-Ahsa--Salwa segment-quarters; Salwa s0151 is missing throughout. Pixel processing has one complete active-corridor segment-quarter (Salwa s0001, 2021Q1), so there are no complete consecutive lag, issue, and target quarters.
+
+The development check contains 12 sand and 6 non-sand labels across Salwa s0050 and Batha--Haradh s0154. The original rule, frozen red--SWIR2 rule, and training-standardized regularized logistic regression were compared across the two small sites; these results are exploratory. Batha--Haradh s0150 was previously reviewed and is diagnostic, not untouched assessment evidence. No previously unused active-corridor site yet has verified labels from both classes.
+
+The current counts are therefore 414 study segments, zero segments with approved quarterly targets, zero segments in model evaluation, and zero eligible forecast rows. No fitted forecasting model, prediction file, or real-data metric is reported. The exact gaps are independent two-class mapping assessment, an approved valid-coverage rule, and consecutive quarterly composites sufficient for chronological splits. Bright bare soil, mixed pixels, observation coverage, and publication latency remain relevant limitations.
 \end{document}

@@ -18,13 +18,24 @@ The conference PDF gives a six-page A4 limit and a 31 December deadline. The pub
 
 ## 2. Research scope and experiments
 
-Use the established KML/KMZ alignments for **Al-Ahsa–Salwa, Al-Ahsa–Riyadh, Abqaiq–Salasil and Al-Batha–Haradh**. Preserve the proposal's approximately **1 km segments**, **200 m buffer on each side** and **2021–2025** archive. Predict the **percentage of valid observed area mapped as sand in each segment buffer in the next calendar quarter**. Interpret this as surrounding corridor exposure. Evidence of pavement accumulation requires dated, road-level observations. [MHEEL final report, abstract and §§3.1.7–3.1.8][report] · [MHEEL final presentation][slides] · [Sentinel-2 mission][s2]
+The IntelliSecAI 2027 paper and current implementation use **Al-Ahsa–Salwa and Al-Batha–Haradh only**. Their verified IDs are `ahsa_salwa` and `batha_haradh`. Al-Ahsa–Riyadh and Abqaiq–Salasil remain in the broader MHEEL graduation project for later implementation. Preserve the proposal's approximately **1 km segments**, **200 m buffer on each side** and **2021–2025** archive. The paper scope is 153 Salwa segments (152.7227 km) plus 261 Batha–Haradh segments (260.6728 km), or 414 segments and 413.3955 km total. Predict the **percentage of valid observed area mapped as sand in each segment buffer in the next calendar quarter**. Interpret this as surrounding corridor exposure. Evidence of pavement accumulation requires dated, road-level observations. [MHEEL final report, abstract and §§3.1.7–3.1.8][report] · [MHEEL final presentation][slides] · [Sentinel-2 mission][s2]
 
 | Question | Experiment | Required output |
 |---|---|---|
-| How accurately can next-quarter sand cover be forecast on an excluded corridor? | Compare persistence, multiple linear regression and XGBoost on common test rows. Include seasonal naïve on the matched subset with a valid previous-year observation for the target season. | Pooled and per-corridor MAE in percentage points, RMSE, R² where defined, and counts |
+| How accurately can next-quarter sand cover be forecast chronologically across the two study corridors? | Compare persistence and the approved regularized regression model on common test rows. Include seasonal naïve only on the matched subset with a valid previous-year observation. | Pooled and per-corridor MAE in percentage points, RMSE, R² where defined, actual dates, evaluated segments and counts |
 | Does using past weather improve forecasting? | Compare XGBoost using sand history and season against the same model family using those inputs plus ERA5-Land weather. Match evaluation rows and tuning rules. | Difference in MAE overall and by corridor |
 | Where are forecast errors greatest? | Inspect signed errors and absolute errors by corridor, quarter and magnitude of observed change. Compare high-error cases with observation quality and mapping evidence. | One error figure and a short discussion of failure cases |
+
+**Verified readiness on 12 December 2026.** The Sentinel-2 catalogue covers all
+414 study segments in all 20 quarters, but only Salwa s0001 in 2021Q1 has a
+complete active-corridor pixel composite. ERA5-Land covers 8,260 of 8,280 study
+segment-quarters; the 20 missing rows are Salwa s0151. The mapping development
+table contains 18 confirmed labels (12 sand and 6 non-sand) across Salwa s0050
+and Batha–Haradh s0154. Batha–Haradh s0150 is diagnostic and cannot be reused as
+an untouched test. No new active-corridor site has independently verified
+two-class labels. Therefore approved target segments, evaluated segments, and
+eligible forecast rows are zero in every period. Do not train or report a real
+forecasting model until those gates and consecutive quarterly composites exist.
 
 **Proposed paper scope for supervisor confirmation.** Use Sentinel-2 L2A as the primary imagery source and ERA5-Land as the weather source. Use Landsat only as a separately documented sensitivity analysis if coverage and comparability support it. Focus the manuscript on continuous forecasting. The broader project also includes risk thresholds, dashboard development and SandLab. If the supervisors require the proposal's AHP comparator, compare it on a ranking endpoint or first calibrate its output to sand-cover percentages using development data. [MHEEL final report][report] · [MHEEL final presentation][slides] · [Copernicus ERA5-Land][era] · [Forecasting benchmarks and time-series validation][fpp]
 
@@ -78,17 +89,17 @@ December exam days are **21, 23, 27 and 30 December**. Schedule substantive deci
 
 ### Step 4. Fit and evaluate the models
 
-1. Run four leave-one-corridor-out folds if coverage supports them. In each fold, assign **2021–2023 target quarters** to training and **2024 target quarters** to validation on the other three corridors. Score **2025 target quarters** on the held-out corridor. Historical sand observations on that corridor may be used as forecast inputs if available by the cutoff. Exclude its rows from fitting and tuning.
-2. Fit transformations on training only. Select model settings and any prediction clipping policy before opening test scores. Use persistence, multiple linear regression and XGBoost, with and without weather. Include seasonal naïve on eligible matched rows. Compare all core models on the same rows and report counts and exclusions.
-3. Save the observed target, baseline and model predictions, fold, segment and quarter for each scored row. Compute primary MAE in percentage points. Include per-corridor errors, RMSE, and R² where defined. State that the primary design tests transfer to a new corridor and a later year jointly.
+1. Use chronological splits across the two configured corridors when coverage supports them: assign **2021–2023 target quarters** to training, **2024 target quarters** to validation and **2025 target quarters** to testing. Record actual eligible dates and segments. Any spatial holdout is secondary and must retain adequate training support.
+2. Fit transformations on training only. Select model settings and any prediction clipping policy before opening test scores. Compare persistence with the approved regularized regression model, with and without weather. Include seasonal naïve on eligible matched rows. Compare all core models on the same rows and report counts and exclusions.
+3. Save the observed target, baseline and model predictions, split, segment and quarter for each scored row. Compute primary MAE in percentage points. Include per-corridor errors, RMSE, and R² where defined. State that the primary design is chronological; do not claim transfer to an unseen corridor unless a separately supported spatial holdout is run.
 4. Report whichever model performs best, including cases where persistence wins. Compare errors in quarters with substantial observed change. Discuss how uncertainty in the mapped target affects interpretation. [MHEEL final report, abstract][report] · [Forecasting benchmarks and time-series validation][fpp]
 
 ### Step 5. Decide submission scope on 18 December
 
 | Evidence | Decision |
 |---|---|
-| All four corridors have credible mapped targets and usable development and test coverage | Proceed with the proposed four-fold design. |
-| Several corridors pass the checks, but one or more lack usable quarters | Agree on a reduced-corridor design with supervisors before test scoring. Report the actual domains and split counts. |
+| Both paper corridors have credible mapped targets and usable development and test coverage | Proceed with the two-corridor chronological design. |
+| One paper corridor lacks usable quarters | Do not silently substitute a broader-project corridor; agree on a revised paper design before test scoring and report actual domains and split counts. |
 | One corridor passes and supports meaningful chronological evaluation | Use a single-corridor case study and update the title and claims accordingly. |
 | Sand mapping or holdout coverage is insufficient | Defer the forecasting submission unless a confirmed later date makes a defensible experiment achievable. |
 
