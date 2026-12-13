@@ -2,6 +2,8 @@
 
 ## IEEE execution checkpoint
 
+Salwa s0001 2021Q3 is finalized. The verifier reconciled all 33 catalogue IDs, checksummed crop pairs, published sources, and 3,974 valid raster pixels. See `outputs/satellite/bounded_archive_review/ahsa_salwa-s0001/2021Q3/final_verification.json`. The follow-on recomputed Q2 to Q3 as +0.201 pp on all 3,974 common buffer pixels. Disjoint halves differed by +0.050 pp in Q2 and +0.025 pp in Q3. These provisional mapper diagnostics remain in `outputs/review/target_validation_provisional/complete_quarter_repeats.json`. Batha s0001 Q4 resumed from 2/31 and reached the October 9 asset transfer.
+
 ### Fresh reference checkpoint
 
 The Salwa s0020 full-cell review used the fitted position and eight Cartesian shifts with offsets of -10, 0, or +10 m per axis. All ten neighborhoods remain within the dated footprint. Nine cells are mixed or substrate-ambiguous. B05P02 shows greenhouse or dense vegetation at all nine positions and remains a non-sand candidate pending independent alignment verification. See `cell_shift_footprints.png` and `cell_shift_review.csv` in the s0020 packet.
