@@ -4,8 +4,6 @@
   "archive": {"start": "2021-01-01", "end": "2025-12-31"},
   "corridors": [
     {"id": "ahsa_salwa", "name": "Al-Ahsa–Salwa"},
-    {"id": "ahsa_riyadh", "name": "Al-Ahsa–Riyadh"},
-    {"id": "abqaiq_salasil", "name": "Abqaiq–Salasil"},
     {"id": "batha_haradh", "name": "Al-Batha–Haradh"}
   ],
   "paths": {
@@ -32,7 +30,7 @@
     "sentinel_collection": "sentinel-2-l2a"
   },
   "geometry": {"segment_length_m": 1000, "buffer_each_side_m": 200},
-  "pilot": {"corridor_id": "abqaiq_salasil", "start": "2024-01-01", "end": "2024-06-30", "max_cloud_percent": 30},
+  "pilot": {"corridor_id": "ahsa_salwa", "start": "2021-01-01", "end": "2021-03-31", "max_cloud_percent": 30},
   "target": {"version": "sand-rule-unfrozen", "minimum_valid_coverage": null},
   "forecast": {
     "issue_day_offset": 0,
