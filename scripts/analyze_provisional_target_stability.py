@@ -9,9 +9,7 @@ import json
 from pathlib import Path
 
 import numpy as np
-import rasterio
-
-from mheel.imagery import provisional_sand_rule
+from mheel.imagery import provisional_sand_rule, quarterly_median
 from mheel.io import sha256, write_csv, write_json
 
 
@@ -31,14 +29,19 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     observations = []
     composites = {}
+    coverage_rows = {}
     for quarter in QUARTERS:
         directory = BASE / quarter
         coverage = next(__import__("csv").DictReader((directory / "coverage.csv").open()))
+        coverage_rows[quarter] = coverage
         buffer_pixels = int(coverage["buffer_pixels"])
+        crop_bands, crop_masks = [], []
         for crop in sorted((directory / "crops").glob("*.npz")):
             with np.load(crop) as item:
                 bands = item["bands"]
                 valid = item["valid"].astype(bool)
+            crop_bands.append(bands)
+            crop_masks.append(valid)
             observations.append({
                 "segment_id": "ahsa_salwa-s0001", "quarter": quarter,
                 "scene_id": crop.stem, "valid_pixel_count": int(valid.sum()),
@@ -47,10 +50,9 @@ def main() -> None:
                 "provisional_sand_cover_pct": classify(bands, valid),
                 "crop_sha256": sha256(crop), "mapping_status": "provisional_unapproved",
             })
-        raster_path = directory / f"ahsa_salwa-s0001_{quarter}.tif"
-        with rasterio.open(raster_path) as src:
-            bands = src.read()
-        valid = np.isfinite(bands).all(axis=0)
+        bands = np.stack([quarterly_median([item[index] for item in crop_bands], crop_masks)[0]
+                          for index in range(3)])
+        valid = np.any(crop_masks, axis=0)
         composites[quarter] = (bands, valid)
 
     write_csv(OUT / "scene_measurements.csv", observations, list(observations[0]))
@@ -61,10 +63,10 @@ def main() -> None:
         values = np.array([r["provisional_sand_cover_pct"] for r in subset], dtype=float)
         quarter_rows.append({
             "segment_id": "ahsa_salwa-s0001", "quarter": quarter,
-            "composite_status": json.loads((BASE / quarter / f"ahsa_salwa-s0001_{quarter}_sources.json").read_text()) and
-                                next(__import__("csv").DictReader((BASE / quarter / "coverage.csv").open()))["status"],
+            "composite_status": ("complete" if len(subset) == int(coverage_rows[quarter]["scenes_expected"])
+                                 else f"partial_checkpoint_{len(subset)}_of_{coverage_rows[quarter]['scenes_expected']}"),
             "scene_count": len(subset), "composite_valid_pixel_count": int(valid.sum()),
-            "composite_valid_coverage_pct": 100.0 * valid.sum() / int(next(__import__("csv").DictReader((BASE / quarter / "coverage.csv").open()))["buffer_pixels"]),
+            "composite_valid_coverage_pct": 100.0 * valid.sum() / int(coverage_rows[quarter]["buffer_pixels"]),
             "provisional_composite_sand_cover_pct": classify(bands, valid),
             "within_quarter_scene_mean_pct": float(values.mean()) if len(values) else "",
             "within_quarter_scene_sd_pp": float(values.std(ddof=1)) if len(values) > 1 else "",
@@ -114,7 +116,8 @@ def main() -> None:
         "sand_fraction_denominator": "all valid observed pixels inside the 200 m road buffer",
         "coverage_denominator": "all eligible rasterized buffer pixels",
         "mapping_approved": False, "coverage_rule_approved": False,
-        "reason": "independent two-class labels and registration review are pending; three quarters from one segment cannot support a general threshold",
+        "repeatability_rule": "A between-quarter change is not treated as distinguishable when its absolute magnitude is no larger than the larger within-quarter scene standard deviation; this diagnostic rule is not approved for inference.",
+        "reason": "The independent s0030 review has only one confirmed non-sand cell and no confirmed sand cells; three quarters from one segment cannot support a general threshold.",
     })
     print(f"wrote {len(observations)} scene measurements and {len(quarter_rows)} quarter diagnostics")
 

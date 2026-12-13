@@ -20,9 +20,23 @@ Verified 2026-12-13 from repository artifacts and executed pipeline commands. Th
 - Resumed bounded Sentinel-2 processing without restarting validated work. Salwa s0001 2021Q3 advanced from 1/33 to 2/33 validated scenes (3,974/3,974 buffer pixels observed). Batha s0001 2021Q4 advanced from 1/31 to 2/31 validated scenes (3,999/3,999 buffer pixels observed).
 - Reconciled the two complete composites as Salwa s0001 2021Q1 (29/29 scenes) and 2021Q2 (35/35 scenes). Both have 3,974/3,974 observed buffer pixels, source manifests containing every validated catalogue scene ID, and composite hashes matching the GeoTIFFs.
 - Started one full, bounded Salwa s0001 2021Q3 writer with `configs/paper_2027.json`, a 400 MiB staging cap, and no diagnostic scene limit. It reuses the existing checksummed Q3 crops. The writer must finish before the Q1/Q2/Q3 diagnostic integration check can run.
-- Prepared a prediction-blind Salwa s0030 independent-assessment candidate packet under `outputs/review/salwa_s0030_independent_candidate/`. The saved provider polygon dated 2024-08-28 covers all ten preselected points; its WV02 reference resolution is 0.5 m, reported source accuracy is 8.47 m, and the exact project-catalogued Sentinel-2 scene is dated 2024-08-29. Stable-feature registration, human labels, reviewer identity, and approval remain pending.
+- Prepared and technically reviewed a prediction-blind Salwa s0030 independent-assessment candidate packet under `outputs/review/salwa_s0030_independent_candidate/`. The saved provider polygon dated 2024-08-28 covers all ten preselected points; its WV02 reference resolution is 0.5 m, reported source accuracy is 8.47 m, and the exact project-catalogued Sentinel-2 scene is dated 2024-08-29. Stable-feature registration and technical labels are complete; independent human approval remains pending.
 - Measured provisional target stability under `outputs/review/target_validation_provisional/`. Across the currently available Salwa s0001 crops, candidate 70%, 80%, 90%, and 95% coverage thresholds all retain the same three 100%-coverage composites (two complete, one partial), so these data cannot discriminate among thresholds. The unapproved default rule maps 97.63%, 97.81%, and 98.06% sand in Q1/Q2/partial-Q3; those values are diagnostics, not research targets.
 - Corrected split execution so the primary frozen manifest pools both corridors and assigns roles strictly by target year: 2021–2023 training, 2024 validation, and 2025 testing. Corridor holdouts remain separate supplementary manifests. Automated coverage now includes 31 passing tests.
+
+## Salwa s0030 technical blind review
+
+- Acquired and validated the exact Sentinel-2 product `S2B_MSIL2A_20240829T071619_N0511_R006_T39RUH_20240829T105244` into a lossless 10 m crop (4,000 valid buffer pixels). The saved crop checksum is recorded in the alignment summary.
+- Verified that the single dated WV02 footprint (2024-08-28, 0.5 m source resolution, 8.47 m reported source accuracy) covers all ten fixed cells.
+- Matched seven permanent divided-road locations before reviewing the cells. On the common 10 m grid the image-to-image road-centre residual is 5.35 m RMSE and 10 m maximum; the junction overlay is saved in `outputs/review/salwa_s0030_independent_candidate/alignment_overlay.png`.
+- Technical cell review produced 0 confirmed sand, 1 confirmed non-sand gravel/outcrop cell, and 9 uncertain cells. Six cells are sensitive to the measured alignment error. The frozen classifier was not scored because both confirmed classes are not present.
+- This is a technical imagery review pending independent human approval. It does not satisfy the two-class assessment gate and does not approve the mapping model.
+
+## Salwa s0001 2021Q3 live batch
+
+- The full single-writer batch remains active with the 400 MiB staging cap. The live ledger is `outputs/satellite/bounded_archive_review/ahsa_salwa-s0001/2021Q3/live_scene_ledger.csv`.
+- Latest audited state: 33 expected scenes, 14 checksummed validated crops, 6 failed transfers, 1 active transfer, and 12 queued scenes. The published quarterly composite remains partial and no Q3 target is accepted.
+- Recoverable failures: five B04 transfers (2021-08-12, 08-15, 08-17, 08-20, 08-22 scenes) and one B11 transfer (2021-08-25 scene) were interrupted after three OData attempts. Exact scene IDs and stages are preserved in the live ledger and refreshed paper audit. The active writer is continuing later scenes; a checkpoint-safe full rerun is required afterward to retry these six.
 
 ## Verified blockers and scientific gates
 
@@ -34,7 +48,7 @@ Verified 2026-12-13 from repository artifacts and executed pipeline commands. Th
 ## Next executable actions
 
 1. Continue the resumable bounded Salwa Q3 and Batha Q4 batches, then define and validate an observation-sufficiency stopping rule so `complete` does not incorrectly mean catalog exhaustion.
-2. Independently review the prepared Salwa s0030 packet, verify stable-feature registration against the decoded Sentinel grid, populate exact pixel addresses, and label sand/non-sand/uncertain. Expand the blinded assessment across both corridors, seasons/years, and difficult non-sand surfaces while keeping it separate from development data.
+2. Obtain independent human review of the completed Salwa s0030 packet and add a new, preselected assessment block with clearly confirmed sand cells. Expand the blinded assessment across both corridors, seasons/years, and difficult non-sand surfaces while keeping it separate from development data.
 3. Retry or diagnose the ERA5 24.8 N, 50.8 E cell response without imputation.
 4. Only after reference evaluation and coverage sensitivity: freeze the mapping model, generate targets, validate changes, assemble the leakage-safe panel, and run research forecasting experiments.
 

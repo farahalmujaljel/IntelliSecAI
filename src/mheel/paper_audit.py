@@ -124,11 +124,15 @@ def build_paper_audit(config, root):
     output = root / outputs / "paper_2027"
     write_csv(output / "segment_quarter_audit.csv", rows, FIELDS)
     errors = []
-    for path in (root / outputs / "satellite" / "bounded_archive_review").glob(
-            "*-s????/????Q?/crop_attempt_audit.json"):
-        for error in json.loads(path.read_text()):
-            if error.get("status") == "failed":
-                errors.append({"path": str(path.relative_to(root)), **error})
+    seen_satellite_errors = set()
+    for name in ("crop_attempt_audit.json", "scene_audit.json"):
+        for path in (root / outputs / "satellite" / "bounded_archive_review").glob(
+                f"*-s????/????Q?/{name}"):
+            for error in json.loads(path.read_text()):
+                key = (error.get("scene_id"), error.get("request_stage"), error.get("error_message"))
+                if error.get("status") == "failed" and key not in seen_satellite_errors:
+                    seen_satellite_errors.add(key)
+                    errors.append({"path": str(path.relative_to(root)), **error})
     weather_report = root / outputs / "weather" / "archive_report.json"
     if weather_report.exists():
         for batch in json.loads(weather_report.read_text()).get("batches", []):
