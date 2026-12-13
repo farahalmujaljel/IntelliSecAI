@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+from matplotlib.patches import Polygon as PlotPolygon
 import numpy as np
 from affine import Affine
 from PIL import Image
@@ -21,6 +22,18 @@ PICKS = [
     ("greenhouse southwest corner", (652, 303), (1444, 303)),
     ("greenhouse southeast corner", (744, 303), (1534, 304)),
 ]
+SHIFT_INTERPRETATION = {
+    "B01P01": "Road, verge and shrub mix changes with shifts",
+    "B01P02": "Mottled bare ground remains substrate-ambiguous",
+    "B02P01": "Bright bare ground remains ambiguous with varying track influence",
+    "B02P02": "Shifts cross disturbed bright and dark patches",
+    "B03P01": "Shifts cross the track and contrasting blue-gray surface",
+    "B03P02": "Texture and sparse dark patches vary; substrate remains ambiguous",
+    "B04P01": "Shifted cells move between pale track and adjacent bare ground",
+    "B04P02": "Shifted cells cross diffuse bright-bare-ground boundary",
+    "B05P01": "Muted bare ground remains substrate-ambiguous",
+    "B05P02": "All nine viewed positions show greenhouse or dense boundary vegetation; non-sand candidate",
+}
 
 
 def main():
@@ -73,15 +86,38 @@ def main():
         footprints.append(polygon)
     footprint = unary_union(footprints)
     reviewed = read_csv(PACKET / "blind_review.csv")
-    for row in reviewed:
+    image = np.asarray(Image.open(PACKET / "reference_imagery.jpg"))
+    image_transform = ~Affine(*summary["reference_export_transform"][:6])
+    fig, axes = plt.subplots(2, 5, figsize=(17, 7))
+    for row, axis in zip(reviewed, axes.flat, strict=True):
         x, y = grid * (int(row["sentinel_pixel_col"]), int(row["sentinel_pixel_row"]))
         # One-pixel stress test around the fitted transform. This is not a measured error bound.
         bounds = box(x-translation[0]-10, y-translation[1]-20,
                      x-translation[0]+20, y-translation[1]+10)
         shifted = Polygon([to_wgs.transform(*point) for point in bounds.exterior.coords])
-        row.update(stress_test_radius_m=10, shifted_full_cells_inside_dated_footprint=footprint.covers(shifted),
-                   class_stability="unverified_without_independent_registration_check",
+        pixels = [image_transform * point for point in shifted.exterior.coords]
+        axis.imshow(image)
+        axis.set_xlim(min(p[0] for p in pixels)-12, max(p[0] for p in pixels)+12)
+        axis.set_ylim(max(p[1] for p in pixels)+12, min(p[1] for p in pixels)-12)
+        for dx in (-10, 0, 10):
+            for dy in (-10, 0, 10):
+                left = x - translation[0] + dx
+                top = y - translation[1] + dy
+                corners = box(left, top-10, left+10, top).exterior.coords
+                polygon = [image_transform * to_wgs.transform(*point) for point in corners]
+                axis.add_patch(PlotPolygon(polygon, fill=False, edgecolor="red" if dx == dy == 0 else "cyan",
+                                           linewidth=1.6 if dx == dy == 0 else 0.75))
+        axis.set_title(row["sample_id"].rsplit("-", 1)[-1])
+        axis.axis("off")
+        suffix = row["sample_id"].rsplit("-", 1)[-1]
+        row.update(stress_test_axis_offset_m=10, shifted_full_cells_inside_dated_footprint=footprint.covers(shifted),
+                   shift_visual_evidence=SHIFT_INTERPRETATION[suffix],
+                   class_stability="non_sand_at_nine_test_positions" if suffix == "B05P02" else "mixed_or_unclear",
                    revised_label=row["reference_label"])
+    fig.suptitle("Salwa s0020 | WV02 2024-08-28 | fitted 10 m cell (red), ±10 m test shifts (cyan)")
+    fig.tight_layout()
+    fig.savefig(PACKET / "cell_shift_footprints.png", dpi=160)
+    plt.close(fig)
     write_csv(PACKET / "cell_shift_review.csv", reviewed, list(reviewed[0]))
 
 

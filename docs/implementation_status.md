@@ -4,6 +4,10 @@
 
 ### Fresh reference checkpoint
 
+The Salwa s0020 full-cell review used the fitted position and eight Cartesian shifts with offsets of -10, 0, or +10 m per axis. All ten neighborhoods remain within the dated footprint. Nine cells are mixed or substrate-ambiguous. B05P02 shows greenhouse or dense vegetation at all nine positions and remains a non-sand candidate pending independent alignment verification. See `cell_shift_footprints.png` and `cell_shift_review.csv` in the s0020 packet.
+
+Batha s0254 has eight dated nominal footprint passes. The merge is visible in both images, but the overlay did not establish independent point correspondences distributed across both axes. Cross-road checks show 12.54 m RMSE and 30 m maximum discrepancy. Zero cells qualify for scoring.
+
 The exact s0020 Sentinel crop has validated. The nominal overlay shows the southwest access and northeast greenhouse enclosure in both images. Road cross-sections agree on the sampled raster rows. The cross-section result does not measure along-road error. The blind review records ten uncertain cells and zero accepted labels pending a quantitative two-dimensional landmark and shift check. The per-cell evidence is under `outputs/review/sand_mapping_cross_corridor_followup/fresh_assessment/ahsa_salwa-s0020/blind_review.csv`.
 
 The Salwa Q3 writer advanced to 26 checksum-verified crops out of 33. The published partial raster still represents 14 scenes. Batha Q4 remains at 2/31. Batha s0254 reference acquisition resumed with the exact 2025-02-27 Sentinel scene. The reference export crosses dated footprint boundaries and needs per-cell verification.
