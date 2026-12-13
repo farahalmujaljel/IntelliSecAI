@@ -7,7 +7,8 @@ preselected spatial blocks for a cleared reviewer.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+import argparse
+from datetime import date, datetime, timezone
 import json
 from pathlib import Path
 
@@ -26,7 +27,9 @@ OUT = Path("outputs/review/salwa_s0030_independent_candidate")
 SERVICE = "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer"
 
 
-def main() -> None:
+def prepare(site, reference_date, sentinel_date, scene, out):
+    SITE, REFERENCE_DATE, SENTINEL_DATE, SENTINEL_SCENE, OUT = (
+        site, reference_date, sentinel_date, scene, out)
     OUT.mkdir(parents=True, exist_ok=True)
     buffers = gpd.read_file("data/processed/geometry.gpkg", layer="buffers_200m")
     row = buffers.set_index("segment_id").loc[SITE]
@@ -91,17 +94,27 @@ def main() -> None:
     )
 
     image_path = OUT / "reference_imagery.jpg"
-    image_response = requests.get(
+    export_response = requests.get(
         SERVICE + "/export",
         params={
-            "f": "image", "bbox": f"{minx},{miny},{maxx},{maxy}", "bboxSR": 4326,
+            "f": "json", "bbox": f"{minx},{miny},{maxx},{maxy}", "bboxSR": 4326,
             "imageSR": 4326, "size": "1600,900", "format": "jpg", "transparent": "false",
         }, timeout=60,
     )
+    export_response.raise_for_status()
+    export = export_response.json()
+    if "href" not in export or "extent" not in export:
+        raise ValueError("reference export did not return imagery and extent")
+    image_response = requests.get(export["href"], timeout=60)
     image_response.raise_for_status()
+    if not image_response.headers.get("Content-Type", "").startswith("image/"):
+        raise ValueError("reference export did not return an image")
     image_path.write_bytes(image_response.content)
+    write_json(OUT / "reference_export_metadata.json", export)
 
-    inventory_path = Path("outputs/satellite/archive_inventory/ahsa_salwa/2024Q3.json")
+    acquired = date.fromisoformat(SENTINEL_DATE)
+    quarter = f"{acquired.year}Q{(acquired.month - 1) // 3 + 1}"
+    inventory_path = Path("outputs/satellite/archive_inventory") / SITE.rsplit("-", 1)[0] / f"{quarter}.json"
     inventory = json.loads(inventory_path.read_text())
     matches = [s for s in inventory["scenes"] if s["scene_id"] == SENTINEL_SCENE and SITE in s["segment_ids"]]
     if len(matches) != 1:
@@ -130,11 +143,11 @@ def main() -> None:
         "sentinel_scene": matches[0],
         "sentinel_inventory": str(inventory_path),
         "sentinel_inventory_sha256": sha256(inventory_path),
-        "date_gap_days": 1,
+        "date_gap_days": abs((acquired - date.fromisoformat(REFERENCE_DATE)).days),
         "candidate_count": len(candidates),
         "prediction_blind": True,
         "reference_footprint_coverage_status": (
-            "verified_2024-08-28_polygon_covers_all_candidates"
+            f"verified_{REFERENCE_DATE}_polygon_covers_all_candidates"
             if footprint_covers_all_candidates else "failed_or_mixed_date_coverage"
         ),
         "local_registration_status": "pending; stable features must be checked against the decoded Sentinel grid",
@@ -142,10 +155,10 @@ def main() -> None:
         "scientific_approval_status": "not_approved",
     })
     (OUT / "README.md").write_text(
-        "# Salwa s0030 blind reference review\n\n"
+        f"# {SITE} blind reference review\n\n"
         "This is an unused active-corridor assessment candidate. The saved reference preview is dated "
-        "2024-08-28 in the provider metadata and the exact project-catalogued Sentinel-2 scene is dated "
-        "2024-08-29. No classifier predictions are included.\n\n"
+        f"{REFERENCE_DATE} in the provider metadata and the exact project-catalogued Sentinel-2 scene is dated "
+        f"{SENTINEL_DATE}. No classifier predictions are included.\n\n"
         "A cleared reviewer must first confirm that the dated footprint covers each point and use stable "
         "road/building features to measure local registration against the decoded Sentinel 10 m grid. "
         "Populate pixel row/column only after that check. Label each point sand, non_sand, or uncertain, "
@@ -156,4 +169,21 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--fresh-screen", type=Path)
+    args = parser.parse_args()
+    if args.fresh_screen is None:
+        prepare(SITE, REFERENCE_DATE, SENTINEL_DATE, SENTINEL_SCENE, OUT)
+    else:
+        failures = {}
+        for record in json.loads(args.fresh_screen.read_text()):
+            matches = [match for match in record["nearest_catalogue_matches"] if match["gap_days"] <= 2]
+            if matches:
+                match = min(matches, key=lambda item: item["gap_days"])
+                site = record["segment"]
+                try:
+                    prepare(site, match["reference_point_date"], match["sentinel_date"], match["product"],
+                            args.fresh_screen.parent / site)
+                except (requests.RequestException, ValueError) as exc:
+                    failures[site] = str(exc)
+        write_json(args.fresh_screen.parent / "packet_failures.json", failures)
