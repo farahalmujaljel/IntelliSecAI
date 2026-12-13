@@ -94,17 +94,24 @@ def prepare(site, reference_date, sentinel_date, scene, out):
     )
 
     image_path = OUT / "reference_imagery.jpg"
-    export_response = requests.get(
-        SERVICE + "/export",
-        params={
+    export = None
+    for size in ("1600,900", "1200,900", "800,600"):
+        export_response = requests.get(
+            SERVICE + "/export",
+            params={
             "f": "json", "bbox": f"{minx},{miny},{maxx},{maxy}", "bboxSR": 4326,
-            "imageSR": 4326, "size": "1600,900", "format": "jpg", "transparent": "false",
-        }, timeout=60,
-    )
-    export_response.raise_for_status()
-    export = export_response.json()
-    if "href" not in export or "extent" not in export:
-        raise ValueError("reference export did not return imagery and extent")
+            "imageSR": 4326, "size": size, "format": "jpg", "transparent": "false",
+            }, timeout=20,
+        )
+        if export_response.status_code >= 500:
+            continue
+        export_response.raise_for_status()
+        payload = export_response.json()
+        if payload.get("href") and payload.get("extent"):
+            export = payload
+            break
+    if export is None:
+        raise ValueError(f"Esri export returned no usable image URL and extent after three sizes (last HTTP {export_response.status_code})")
     image_response = requests.get(export["href"], timeout=60)
     image_response.raise_for_status()
     if not image_response.headers.get("Content-Type", "").startswith("image/"):
@@ -181,9 +188,13 @@ if __name__ == "__main__":
             if matches:
                 match = min(matches, key=lambda item: item["gap_days"])
                 site = record["segment"]
+                packet = args.fresh_screen.parent / site
+                if all((packet / name).is_file() for name in
+                       ("reference_imagery.jpg", "reference_export_metadata.json", "provenance.json", "blind_labels.csv")):
+                    continue
                 try:
                     prepare(site, match["reference_point_date"], match["sentinel_date"], match["product"],
-                            args.fresh_screen.parent / site)
+                            packet)
                 except (requests.RequestException, ValueError) as exc:
                     failures[site] = str(exc)
         write_json(args.fresh_screen.parent / "packet_failures.json", failures)

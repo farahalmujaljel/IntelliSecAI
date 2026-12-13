@@ -2,6 +2,12 @@
 
 ## IEEE execution checkpoint
 
+### Fresh reference checkpoint
+
+The Salwa s0020 WorldView-2 export is 1,600 × 900 pixels with a saved WGS84 extent and a matching image checksum. The 2024-08-28 provider polygon contains all ten nominal 10 m cells. This footprint check uses the nominal UTM grid. Registration and residual sensitivity still require the exact 2024-08-29 Sentinel crop.
+
+Reference-side landmarks for s0020 were identified before opening any classifier outputs. Approximate image coordinates from the upper-left are (233, 515) for the southwest paved access where it joins the main road, (251, 676) for the paved bend near the compound, and (1543, 335) for the northeast access near the road. The northeast greenhouse enclosure near (1326, 258) is a candidate independent check feature if it can be resolved in Sentinel. These are reference-side candidates only. Match distinct features on the exact crop before estimating a displacement or labeling cells.
+
 | Stage | Verified state | Outstanding dependency |
 |---|---|---|
 | Satellite archive | Paper audit covers 8,280 keys. Salwa s0001 Q1 and Q2 are complete. Q3 resumed from 18/33 verified crop pairs. Batha s0001 Q4 has 2/31. | Reconcile the running Salwa batch against all 33 scene IDs before resuming Batha and predecessor quarters. |
