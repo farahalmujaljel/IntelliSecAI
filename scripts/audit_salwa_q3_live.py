@@ -22,7 +22,11 @@ def main() -> None:
         audit = payload["audit"]
         valid = crop.is_file() and sha256(crop) == payload["crop_sha256"] and audit.get("status") == "validated"
         checkpoints[path.stem] = (valid, audit)
-    staging = {path.name for path in (SCENE_ROOT / "_stage").glob("*") if path.is_dir() and any(path.iterdir())}
+    stage_directories = [path for path in (SCENE_ROOT / "_stage").glob("*") if path.is_dir() and any(path.iterdir())]
+    staged_files = [(item.stat().st_mtime, directory.name, item)
+                    for directory in stage_directories for item in directory.iterdir() if item.is_file()]
+    active_stage = max(staged_files)[1] if staged_files else None
+    staging = {path.name for path in stage_directories}
     published_audit = {row["scene_id"]: row for row in
                        json.loads((SCENE_ROOT / "scene_audit.json").read_text())}
     rows = []
@@ -35,15 +39,17 @@ def main() -> None:
             status = "failed"
             reason = "; ".join(str(value) for value in (
                 failure.get("request_stage"), failure.get("error_type"), failure.get("error_message")) if value)
-        elif scene_id in staging:
+        elif scene_id == active_stage:
             status, reason = "in_progress", "native asset transfer active; no failure recorded"
+        elif scene_id in staging:
+            status, reason = "retained_stage", "queued with complete retained bands from an earlier attempt"
         else:
             status, reason = "queued", "not yet attempted by the single active writer"
         rows.append({"scene_id": scene_id, "acquisition_utc": scene["acquisition_utc"],
                      "status": status, "reason": reason})
     write_csv(SCENE_ROOT / "live_scene_ledger.csv", rows, list(rows[0]))
     counts = {status: sum(row["status"] == status for row in rows)
-              for status in ("validated_crop", "failed", "in_progress", "queued")}
+              for status in ("validated_crop", "failed", "in_progress", "retained_stage", "queued")}
     write_json(SCENE_ROOT / "live_status.json", {
         "expected": len(rows), **counts,
         "inventory_sha256": sha256(INVENTORY),

@@ -23,6 +23,11 @@ from .io import read_csv, sha256, write_csv, write_json
 BANDS = {"B04_10m": (10, 3), "B08_10m": (10, 7), "B11_20m": (20, 11), "SCL_20m": (20, None)}
 
 
+def staged_product_bytes(stage: Path) -> int:
+    """Bytes retained for one product; sibling product checkpoints are separate."""
+    return sum(path.stat().st_size for path in stage.glob("*") if path.is_file())
+
+
 def build_satellite_review(config, root, limit=None, quick_q2=False, archive_batch=None):
     client = None
     pilot = config["pilot"]
@@ -110,8 +115,11 @@ def build_satellite_review(config, root, limit=None, quick_q2=False, archive_bat
             staged = []
             peak = 0
             if budget:
-                staged_files = stage.glob("*") if shared_stage else (review / "_stage").glob("*/*")
-                peak = sum(path.stat().st_size for path in staged_files if path.is_file())
+                # The bounded cap is per active product. Retained verified bands
+                # from an earlier failed product are reusable checkpoints and
+                # must not consume the next product's cap. Global free-space
+                # headroom is enforced separately below.
+                peak = staged_product_bytes(stage)
             if budget and archive_batch.get("reserve_scene"):
                 missing = 0
                 for band in (*BANDS, "product_metadata"):

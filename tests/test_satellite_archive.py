@@ -1,5 +1,16 @@
 from mheel import satellite_archive
 from mheel.io import sha256, write_json
+from mheel.satellite_review import staged_product_bytes
+
+
+def test_staging_cap_counts_only_the_active_product(tmp_path):
+    active = tmp_path / "stage" / "active"
+    sibling = tmp_path / "stage" / "failed-sibling"
+    active.mkdir(parents=True)
+    sibling.mkdir(parents=True)
+    (active / "band.jp2").write_bytes(b"a" * 11)
+    (sibling / "retained.jp2").write_bytes(b"b" * 29)
+    assert staged_product_bytes(active) == 11
 
 
 def test_shared_product_kept_until_both_crops_commit(tmp_path, monkeypatch):

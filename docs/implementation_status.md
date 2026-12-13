@@ -35,8 +35,8 @@ Verified 2026-12-13 from repository artifacts and executed pipeline commands. Th
 ## Salwa s0001 2021Q3 live batch
 
 - The full single-writer batch remains active with the 400 MiB staging cap. The live ledger is `outputs/satellite/bounded_archive_review/ahsa_salwa-s0001/2021Q3/live_scene_ledger.csv`.
-- Latest audited state: 33 expected scenes, 14 checksummed validated crops, 6 failed transfers, 1 active transfer, and 12 queued scenes. The published quarterly composite remains partial and no Q3 target is accepted.
-- Recoverable failures: five B04 transfers (2021-08-12, 08-15, 08-17, 08-20, 08-22 scenes) and one B11 transfer (2021-08-25 scene) were interrupted after three OData attempts. Exact scene IDs and stages are preserved in the live ledger and refreshed paper audit. The active writer is continuing later scenes; a checkpoint-safe full rerun is required afterward to retry these six.
+- The first full pass ended with 33 scenes attempted: 14 checksummed validated crops and 19 failures. Six were interrupted transfers (five B04 and one B11). Thirteen later scenes failed because retained staged bands from earlier products were incorrectly charged against each new product's 400 MiB cap.
+- The staging accounting defect is fixed and regression-tested: the cap now applies to the active product, while the existing global 8 GiB free-space guard remains enforced. A checkpoint-safe full rerun is active, reusing all 14 validated crops and completed retained bands. Exact scene IDs and stages remain preserved in the live ledger and refreshed paper audit. The published quarterly composite remains partial and no Q3 target is accepted until the rerun finishes and reconciles all 33 scenes.
 
 ## Verified blockers and scientific gates
 
