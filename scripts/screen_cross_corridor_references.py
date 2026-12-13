@@ -26,6 +26,7 @@ SITES = {
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--paper-assessment", action="store_true")
+    parser.add_argument("--batha-landmarks", action="store_true")
     args = parser.parse_args()
     # Fixed chainage samples away from the previously reviewed sites.
     sites = ({site: "reserved_evaluation_candidate" for site in (
@@ -33,12 +34,18 @@ def main():
         "batha_haradh-s0040", "batha_haradh-s0100", "batha_haradh-s0200",
     )} if args.paper_assessment else SITES)
     out = OUT / "fresh_assessment" if args.paper_assessment else OUT
+    if args.batha_landmarks:
+        # Largest deviations from endpoint chords, spaced along the corridor.
+        sites = {f"batha_haradh-s{index:04d}": "reserved_evaluation_candidate"
+                 for index in (261, 254, 137, 122, 188, 58)}
+        out = OUT / "batha_landmark_screen"
     out.mkdir(parents=True, exist_ok=True)
     buffers = gpd.read_file("data/processed/geometry.gpkg", layer="buffers_200m").set_index("segment_id")
     assert len(buffers) == buffers.index.nunique() == 789
     reserves = [s for s, role in sites.items() if role == "reserved_evaluation_candidate"]
     evaluation = buffers.loc[reserves[0]].geometry
-    scratch = Path(mkdtemp(prefix="mheel-cross-corridor-", dir=out if args.paper_assessment else "/private/tmp"))
+    scratch = Path(mkdtemp(prefix="mheel-cross-corridor-",
+                           dir=out if args.paper_assessment or args.batha_landmarks else "/private/tmp"))
 
     def screen(item):
         site, role = item

@@ -178,12 +178,15 @@ def prepare(site, reference_date, sentinel_date, scene, out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--fresh-screen", type=Path)
+    parser.add_argument("--site", help="prepare only this site from the screening inventory")
     args = parser.parse_args()
     if args.fresh_screen is None:
         prepare(SITE, REFERENCE_DATE, SENTINEL_DATE, SENTINEL_SCENE, OUT)
     else:
         failures = {}
         for record in json.loads(args.fresh_screen.read_text()):
+            if args.site and record["segment"] != args.site:
+                continue
             matches = [match for match in record["nearest_catalogue_matches"] if match["gap_days"] <= 2]
             if matches:
                 match = min(matches, key=lambda item: item["gap_days"])
