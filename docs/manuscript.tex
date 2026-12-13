@@ -1,6 +1,6 @@
 \documentclass[conference,a4paper]{IEEEtran}
 \usepackage{graphicx}
-\title{A Reproducible Two-Corridor Workflow for Quarter-Ahead Sand-Cover Forecasting in Eastern Saudi Arabia}
+\title{Quarter-Ahead Forecasting of Sand Cover Along Saudi Road Corridors Using Satellite and Weather Data}
 \author{Author list and affiliations pending approval}
 \begin{document}
 \maketitle
@@ -19,11 +19,11 @@ Sentinel-2 imagery is screened using scene classification and aligned to a commo
 
 Weather is drawn from the ERA5-Land hourly point time-series product. The weather audit verifies exact UTC hours, coordinates and five required variables. Quarterly precipitation is the sum of hourly depths. Predictor timestamps are bounded by the issue quarter and the outcome belongs to the exact following calendar quarter. The protocol assumes retrospective availability of quarter-end inputs.
 \section{Evaluation Protocol}
-If coverage becomes sufficient, chronological training uses 2021--2023 targets, validation uses 2024, and testing uses 2025. Models are evaluated only on common held-out rows and compared with persistence; preprocessing is fitted within each training split. Primary error is mean absolute error in percentage points. Actual dates and segments will accompany saved split assignments. Mapping thresholds and model settings are frozen before their independent assessments.
+The planned evaluation holds out each corridor in turn. The other corridor supplies 2021--2023 training targets and 2024 validation targets. Testing uses 2025 targets from the held-out corridor. Preprocessing is fitted on training data. Persistence, multiple linear regression, and XGBoost use common test rows. Seasonal naive uses the subset with a valid previous-year observation. The weather comparison adds issue-quarter ERA5-Land features to XGBoost while keeping the test rows fixed. The primary metric is mean absolute error in percentage points.
 \section{Current Evidence and Limitations}
-Sentinel-2 catalogue inventory covers all 414 study segments in every quarter from 2021Q1 through 2025Q4. ERA5-Land covers all 5,220 Batha--Haradh segment-quarters and 3,040 of 3,060 Al-Ahsa--Salwa segment-quarters; Salwa s0151 is missing throughout. Pixel processing has one complete active-corridor segment-quarter (Salwa s0001, 2021Q1), so there are no complete consecutive lag, issue, and target quarters.
+Sentinel-2 catalogue inventory covers all 414 study segments in every quarter from 2021Q1 through 2025Q4. ERA5-Land covers all 5,220 Batha--Haradh segment-quarters and 3,040 of 3,060 Al-Ahsa--Salwa segment-quarters. Salwa s0151 is missing throughout. The current audit identifies two complete composites, both for Salwa s0001 in 2021Q1 and 2021Q2. The lag, issue, and target sequence remains incomplete.
 
 The development check contains 12 sand and 6 non-sand labels across Salwa s0050 and Batha--Haradh s0154. The original rule, frozen red--SWIR2 rule, and training-standardized regularized logistic regression were compared across the two small sites; these results are exploratory. Batha--Haradh s0150 was previously reviewed and is diagnostic, not untouched assessment evidence. No previously unused active-corridor site yet has verified labels from both classes.
 
-The current counts are therefore 414 study segments, zero segments with approved quarterly targets, zero segments in model evaluation, and zero eligible forecast rows. No fitted forecasting model, prediction file, or real-data metric is reported. The exact gaps are independent two-class mapping assessment, an approved valid-coverage rule, and consecutive quarterly composites sufficient for chronological splits. Bright bare soil, mixed pixels, observation coverage, and publication latency remain relevant limitations.
+The technical review of ten Salwa s0030 cells using dated WorldView-2 imagery yielded one non-sand cell and nine uncertain cells. Road-centre matches had a 5.35 m root mean square residual and a 10 m maximum residual. The site lacks confirmed sand and cannot support a two-class score. The archive currently has zero approved quarterly targets and zero eligible forecast rows. Mapping assessment, coverage approval, quarterly repeatability, and forecast performance remain pending.
 \end{document}

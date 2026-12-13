@@ -1,5 +1,19 @@
 # MHEEL implementation status
 
+## IEEE execution checkpoint
+
+| Stage | Verified state | Outstanding dependency |
+|---|---|---|
+| Satellite archive | Paper audit covers 8,280 keys. Salwa s0001 Q1 and Q2 are complete. Q3 resumed from 18/33 verified crop pairs. Batha s0001 Q4 has 2/31. | Reconcile the running Salwa batch against all 33 scene IDs before resuming Batha and predecessor quarters. |
+| Reference and mapping | Salwa s0030 technical review has zero sand, one non-sand, and nine uncertain cells. | Fresh disjoint sites with dated, registered evidence from both classes and independent review. |
+| Coverage and temporal QA | Pilot sensitivity cannot separate candidate coverage rules. The 14-scene Q3 diagnostic used a shared 3,974-pixel footprint and remains partial. | Evaluate independently constructed repeats on complete quarters and obtain the coverage decision. |
+| Weather | 3,040/3,060 Salwa and 5,220/5,220 Batha records. | Retain the 20 Salwa s0151 exclusions until a valid provider response exists. |
+| Targets, panel and splits | Zero approved targets and zero eligible rows in both holdout folds. The experiment requires the current LOCO manifest produced by `split`. | Approved mapper and coverage configuration, eligible consecutive quarters and sufficient split support. |
+| Experiment and reproducibility | Fixture run saved 120 predictions. Reload reproduced 72 fitted-model predictions and verified the exported rows. | Frozen real panel, both supported folds and real-data reload. |
+| Manuscript | `docs/manuscript.tex` documents the current methods, map and pending results. | PDF toolchain and completed research results. |
+
+The full Salwa command is `.venv/bin/mheel --config configs/paper_2027.json satellite-archive-batch ahsa_salwa 2021Q3 --stage-mib 400 --segments 1`. Check for a live writer before invoking it. Scene checksums and failures are tracked in the bounded archive review and the paper audit.
+
 Verified 2026-12-13 from repository artifacts and executed pipeline commands. This file distinguishes completed data products from implemented code. No provisional result is approved.
 
 | Component | Expected | Completed | Validated | Remaining |

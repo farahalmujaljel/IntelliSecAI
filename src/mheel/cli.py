@@ -93,16 +93,16 @@ def research_experiment(args: argparse.Namespace) -> int:
         print("blocked: panel provenance or validation gate failed", file=sys.stderr)
         return 2
     output = root / config["paths"]["outputs"] / "research"
-    manifest = build_chronological_manifest(rows, config)
-    path = output / "chronological_manifest.csv"
-    write_csv(path, manifest, list(manifest[0]))
+    manifest = build_loco_manifests(rows, config)
+    path = root / config["paths"]["outputs"] / "splits" / "loco_manifest.csv"
+    if not path.is_file() or read_csv(path) != manifest:
+        print("blocked: run split to freeze the current corridor holdout assignments", file=sys.stderr)
+        return 2
     report = run_experiments(panel, path, output, config)
-    supplementary = build_loco_manifests(rows, config)
-    write_csv(output / "loco_manifest.csv", supplementary, list(supplementary[0]))
     if report["prediction_count"]:
         build_reports(output / "predictions.csv", output / "reporting", config["large_change_threshold_pp"])
     print(f"research experiment: {report['eligible_folds']} eligible folds")
-    return 0 if report["eligible_folds"] == 1 else 2
+    return 0 if report["eligible_folds"] == len(config["corridors"]) else 2
 
 
 def exploratory_experiment(args: argparse.Namespace) -> int:

@@ -34,6 +34,8 @@ def build_targets(config, root, *, exploratory=False):
     version = "provisional_default_rule" if exploratory else target["version"]
     geometry = root / "data/processed/geometry.gpkg"
     buffers = gpd.read_file(geometry, layer="buffers_200m").set_index("segment_id")
+    active = {entry["id"] for entry in config["corridors"]}
+    buffers = buffers[buffers.corridor_id.isin(active)]
     satellite = output / "satellite"
     archive = satellite / "archive_review"
     sources = {}
@@ -47,6 +49,8 @@ def build_targets(config, root, *, exploratory=False):
         if not coverage_path.is_file():
             continue
         for row in read_csv(coverage_path):
+            if row["segment_id"] not in buffers.index:
+                continue
             complete = int(row["scenes_validated"]) == int(row["scenes_expected"]) and row.get("status") != "exploratory_single_scene"
             if not exploratory and not complete:
                 continue
