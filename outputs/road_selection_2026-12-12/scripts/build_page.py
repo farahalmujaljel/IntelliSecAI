@@ -1,4 +1,5 @@
 import pickle, json, csv, numpy as np, html, collections
+from pathlib import Path
 from stats_extra import visual
 R=pickle.load(open("results.pkl","rb")); VIS=visual()
 V=list(csv.DictReader(open("segment_quarter_validity.csv")))
@@ -53,5 +54,6 @@ for k,v in dict(ROWS=rows,TABLE=table,TEMPROWS=temp_rows,ROBROWS=rob_rows,SVROWS
                 ).items():
     html_out=html_out.replace("{{"+k+"}}",v)
 assert "{{" not in html_out, [l for l in html_out.split("\n") if "{{" in l][:3]
-open("/Users/batoolsaeed/github/IntelliSecAI/outputs/road_selection_2026-12-12/index.html","w").write(html_out)
+output_path = Path(__file__).resolve().parent.parent / "index.html"
+output_path.write_text(html_out)
 print("written", len(html_out))

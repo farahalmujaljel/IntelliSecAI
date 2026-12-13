@@ -6,8 +6,8 @@ from shapely.ops import substring, transform
 from pyproj import Transformer
 import hashlib
 
-SRC = Path("/Users/batoolsaeed/Graduation Project/StudyAreas")
-DL = Path("/Users/batoolsaeed/Downloads")
+REPO_ROOT = Path(__file__).resolve().parents[3]
+SRC = REPO_ROOT / "data" / "raw" / "roads"
 FILES = {"ahsa_salwa": "Al_Ahsa_Salwa_Route3_2km_Study_Area.kmz",
          "ahsa_riyadh": "Al_Ahsa_Riyadh_Route5_2km_Study_Area.kmz",
          "abqaiq_salasil": "Abqaiq_Salasil_Route4_2km_Study_Area.kmz",
@@ -17,7 +17,9 @@ inv = Transformer.from_crs(32639, 4326, always_xy=True).transform
 loc = lambda t: t.rsplit("}", 1)[-1]
 out = {"segments": [], "corridors": {}}
 for cid, name in FILES.items():
-    p = SRC / name if (SRC / name).exists() else DL / name
+    p = SRC / name
+    if not p.exists():
+        raise FileNotFoundError(f"Missing road source: {p}")
     raw = p.read_bytes(); sha = hashlib.sha256(raw).hexdigest()
     with zipfile.ZipFile(p) as z:
         kml = [n for n in z.namelist() if n.lower().endswith(".kml")][0]

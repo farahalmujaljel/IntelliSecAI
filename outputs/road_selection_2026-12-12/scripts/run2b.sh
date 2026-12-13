@@ -1,8 +1,13 @@
 #!/bin/bash
 # watchdog: restart pass2b if no shard written for 4 minutes; stop when all done
-cd /private/tmp/claude-501/s/180122347255/scratchpad/roadeval
+set -u
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+assessment_dir=$(dirname "$script_dir")
+repo_root=$(dirname "$(dirname "$assessment_dir")")
+python_bin="$repo_root/.venv/bin/python"
+cd "$assessment_dir" || exit 1
 while true; do
-  ../venv/bin/python -u pass2b.py 2>&1 | grep --line-buffered -v -i -E "deprec|alternative|s.read" >> pass2b.log &
+  "$python_bin" -u scripts/pass2b.py 2>&1 | grep --line-buffered -v -i -E "deprec|alternative|s.read" >> pass2b.log &
   start=$(date +%s)
   while sleep 20; do
     if grep -q "^done" pass2b.log; then
