@@ -6,6 +6,8 @@ Salwa s0001 2021Q3 is finalized. The verifier reconciled all 33 catalogue IDs, c
 
 ### Fresh reference checkpoint
 
+Salwa s0120's exact 2024-09-25 Sentinel crop validated and the dated reference polygon covers ten nominal cells. The road-profile diagnostic gives 5.35 m RMSE and 10 m maximum discrepancy. The visible compound and access track offer possible two-axis checks. Independent residuals and shift stability remain unverified. The prediction-blind cell review yielded ten uncertain labels and zero scoring admissions. See `outputs/review/sand_mapping_cross_corridor_followup/fresh_assessment/ahsa_salwa-s0120/blind_review.csv`.
+
 The Salwa s0020 full-cell review used the fitted position and eight Cartesian shifts with offsets of -10, 0, or +10 m per axis. All ten neighborhoods remain within the dated footprint. Nine cells are mixed or substrate-ambiguous. B05P02 shows greenhouse or dense vegetation at all nine positions and remains a non-sand candidate pending independent alignment verification. See `cell_shift_footprints.png` and `cell_shift_review.csv` in the s0020 packet.
 
 Batha s0254 has eight dated nominal footprint passes. The merge is visible in both images, but the overlay did not establish independent point correspondences distributed across both axes. Cross-road checks show 12.54 m RMSE and 30 m maximum discrepancy. Zero cells qualify for scoring.
