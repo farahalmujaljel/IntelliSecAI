@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mheel single-road selection</title>
+<meta name="claude:search" content="A research assessment comparing four Saudi road corridors as candidates for a sand-encroachment forecasting study, ending in a single-road recommendation. It shows a corridor map, visual inspection of Sentinel-2 image chips, valid and invalid segment analysis, data availability, temporal sand trends, threshold robustness and changes to the research method. Laid out like a newspaper graphics page with stacked bars, tables and image grids.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--card:light-dark(#fff4f0,#271d19);--ink:light-dark(#1a1817,#f3e9e4);--mute:light-dark(#5c5552,#b9aca6);--teal:light-dark(#0d7680,#3fb6c0);--claret:light-dark(#990f3d,#ff6b8f);--line:light-dark(#e8c7bd,#3e302a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.58 "Libre Franklin",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(26px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-weight:800;font-size:clamp(32px,4.6vw,50px);line-height:1.05;margin:.2em 0 .35em;max-width:20ch}
+h2{font-weight:800;font-size:clamp(23px,2.6vw,31px);line-height:1.12;margin:0 0 .5em;max-width:34ch}
+h3{font-size:18px;margin:1.4em 0 .4em}
+p,li{max-width:72ch}small,.note{color:var(--mute);font-size:13.5px}
+a{color:var(--teal)}
+.lede{font-size:19px;max-width:66ch}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin:26px 0 8px;border-top:2px solid var(--ink);padding-top:14px}
+.figs div b{display:block;font-size:clamp(30px,3.6vw,42px);font-weight:800;line-height:1;color:var(--claret)}
+.figs div span{font-size:14.5px;color:var(--mute)}
+.verdict{background:var(--teal);color:#fff}.verdict h2,.verdict p,.verdict li{color:#fff}.verdict a{color:#fff}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px;align-items:start}
+.scroll{overflow-x:auto}.nav{display:flex;gap:16px;flex-wrap:nowrap;font-size:14.5px;padding:10px max(5vw,16px);border-bottom:1px solid var(--line)}.nav a{flex:none;text-decoration:none;color:var(--ink);font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:14.5px;background:var(--card)}th,td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{font-weight:800;font-size:13.5px}
+td small{font-size:12.5px}
+img{max-width:100%;height:auto;display:block;border:1px solid var(--line)}
+figure{margin:18px 0}figcaption{font-size:13.5px;color:var(--mute);margin-top:6px;max-width:90ch}
+.brow{display:grid;grid-template-columns:8.5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;margin:7px 0;font-size:14.5px}
+.bar{display:flex;height:22px;background:var(--line)}.bar i{display:block;height:100%}
+i.D{background:var(--claret)}i.S{background:#e89a7e}i.G{background:#8d8681}i.K{background:#7fb8c9}i.F{background:#3f8f4a}i.U{background:var(--ink)}
+.key{display:flex;flex-wrap:wrap;gap:14px;font-size:13.5px;margin:8px 0}.key i{display:inline-block;width:12px;height:12px;margin-right:5px;vertical-align:-1px}
+.chart{width:100%;height:260px;display:block}
+.pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:13px;font-weight:600;background:var(--card);border:1px solid var(--line)}
+.callout{border-left:4px solid var(--claret);padding:4px 0 4px 14px;margin:16px 0}
+ol li,ul li{margin:.3em 0}
+@media(max-width:600px){table{font-size:13px}.brow{grid-template-columns:6.5em minmax(0,1fr) 5.5em}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;white-space:normal;font-weight:600}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head><body>
+<header class="band"><div class="wrap">
+<p class="note">Mheel graduation research · single-road selection · assessment of 12 December 2026 · internal working document</p>
+<h1>Al-Batha–Haradh is the strongest single road, on dune evidence rather than spectral sand percentage</h1>
+<p class="lede">All four roads have near-identical, excellent Sentinel-2 coverage, and the repository's provisional sand rule calls almost every pixel on every road "sand". The roads separate only on what the imagery visibly shows: how many segments run through active dune fields, and how much of each corridor is towns, farms and industry.</p>
+<div class="figs">
+<div><b>≈139</b><span>dune-exposed 1 km segments on Batha–Haradh (95% CI 98–178), against ≈62 on Salwa, ≈41 on Riyadh and ≈18 on Abqaiq–Salasil</span></div>
+<div><b>100%</b><span>of the 15,780 segment-quarters (2021–25) have at least one scene with ≥95% clear buffer pixels. Imagery does not separate the roads</span></div>
+<div><b>≥95%</b><span>of buffer pixels pass the repo's provisional sand rule on every road and every land cover, urban included. The current target cannot detect encroachment</span></div>
+</div>
+</div></header>
+<nav class="nav scroll"><a href="#verdict">Verdict</a><a href="#compare">Comparison</a><a href="#map">Map</a><a href="#visual">Visual check</a><a href="#invalid">Valid vs invalid</a><a href="#data">Data &amp; time</a><a href="#robust">Robustness</a><a href="#implications">Method changes</a><a href="#issues">Inconsistencies</a><a href="#methods">Methods</a></nav>
+
+<section class="band verdict" id="verdict"><div class="wrap two">
+<div><h2>Recommendation: narrow the study to Al-Batha–Haradh, with moderate confidence</h2>
+<p>The evidence clearly rules out Al-Ahsa–Riyadh and Abqaiq–Salasil. It favours Al-Batha–Haradh over Al-Ahsa–Salwa on sample size and cleanliness. On dune share alone the two are within sampling error.</p>
+<p><b>Do this before freezing the choice (1–2 days):</b> label every segment of Batha–Haradh (261) and Salwa (153) as dune, sand sheet, gravel, sabkha, urban or farm, using the same chips. Alternatively, compute a texture-based dune metric over both. Then confirm that the near-road target proposed below varies over 2021–25.</p></div>
+<div><h3>Why Batha–Haradh</h3><ol>
+<li>It has the most dune-exposed segments: ≈139 against ≈62 for Salwa, with non-overlapping 95% intervals, and the longest continuous dune crossing (about 115 km, s0040–s0160). A single-road study needs that sample size.</li>
+<li>It has the least confounding land use: only 2 of 32 sampled segments are urban or industrial and none are farmland, against 10 of 32 for Salwa. A model trained there learns sand exposure rather than town edges.</li>
+<li>It has natural contrast inside the desert: dune field, then sand sheet, then sabkha toward Batha. That gives genuine sand versus non-sand variation against a natural background.</li>
+<li>Data are complete: every segment has weather, and none of its segment-quarters is imagery-invalid.</li></ol>
+<h3>What could overturn it</h3><p>The dune-share gap (53% against 41%) is not statistically significant (z ≈ 1.0, n = 32 each), and Salwa's desert portion is just as dune-rich (59% against 57%). If full labelling shows Batha's dune segments are much fewer than the sample suggests, Salwa becomes the choice. Salwa also has the most pixel processing already done in the repo.</p></div>
+</div></section>
+
+<section class="band" id="compare"><div class="wrap">
+<h2>Comparative assessment of the four roads</h2>
+<p>Every road was measured with the same geometry (1 km segments, 200 m buffer each side, as in <code>src/mheel/geometry.py</code>), the same scene policy and the same rules. Spectral prevalence uses exactly one scene per segment-quarter on every road. Segments are weighted by buffer area and each quarter equally, so roads with more imagery gain nothing from it.</p>
+<div class="key"><span><i class="D"></i>dune field</span><span><i class="S"></i>sand sheet</span><span><i class="G"></i>gravel / bare soil</span><span><i class="K"></i>sabkha</span><span><i class="F"></i>farmland</span><span><i class="U"></i>urban / industrial</span></div>
+{{ROWS}}
+<p class="note">Visual classes of 32 systematically sampled segments per road (seeded random start, even spacing along the road), from the clearest 2023 Q3 scene. One interpreter, so this is internal QA, not independent validation.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Road</th><th>Segments / length</th><th>Dune share (visual, 95% CI)</th><th>Est. dune segments</th><th>Sand-dominated (dune + sheet)</th><th>Urban + farm share</th><th>Spectral "sand", repo rule</th><th>Spectral "sand", strict rule</th><th>Segment-quarters valid (≥95% clear scene)</th><th>Clear dates per segment-quarter, median</th><th>Invalid segments (geometry or weather)</th></tr></thead><tbody>{{TABLE}}</tbody></table></div>
+<p class="note">Repo rule: NDVI ≤ 0.20, brightness ≥ 0.12, SWIR1 ≥ 0.08 (<code>provisional_sand_rule</code>). Strict rule adds NDVI ≤ 0.15 and B11/B12 ≤ 1.15 to exclude vegetation and salt or gypsum flats (the team's ARTI403 rule). Spectral values are fractions of valid buffer pixels, area-weighted, averaged over 20 quarters.</p>
+<h3>Research suitability in one line each</h3>
+<ul>
+<li><b>Al-Batha–Haradh: strongest.</b> Long continuous dunes reach the road, there is little human land use, and sabkha and sand sheet provide within-desert contrast. Weaknesses: little repo pixel work so far, and the current buffer target saturates.</li>
+<li><b>Al-Ahsa–Salwa: strong alternative.</b> It has a 60 km dune field (s0032–s0094) and a gradient from urban to dunes to sand sheet to coast. Weaknesses: a third of sampled segments are urban or farm, and one segment (s0151) has no weather.</li>
+<li><b>Abqaiq–Salasil: weak.</b> Its dunes are real, but it has only 47 segments (46 km), 59% of sampled segments are urban, farm or industrial, and one buffer overlaps another by 66%. That is too few independent blocks for spatial validation.</li>
+<li><b>Al-Ahsa–Riyadh: weakest.</b> Dunes appear only in the Dahna belt (4 of 32 samples), 41% of samples are gravel or rocky plain, it ends in two cities, and it was the most cloud-affected road in 2023 Q1.</li></ul>
+</div></section>
+
+<section class="band" id="map" style="background:var(--card)"><div class="wrap">
+<h2>Where the sand is: most segments read as sand-like, and only some are dunes</h2>
+<figure><img src="map_roads.png" alt="Map of the four corridors coloured by spectral sand-like fraction, with visual QA labels as dots"><figcaption>Line colour: spectral sand-like fraction per 1 km segment under the strict rule, mean over 2021–25. Dots: visual class of the 128 sampled segments. Nearly all of the line is dark (sand-like), while the dots show that dunes are concentrated along Batha–Haradh, the middle of Salwa and the Dahna section of Riyadh. Concentrations: Batha–Haradh s0040–s0160 and s0198–s0206; Salwa s0032–s0094; Riyadh s0175–s0206; Abqaiq–Salasil in short runs between farms.</figcaption></figure>
+</div></section>
+
+<section class="band" id="visual"><div class="wrap">
+<h2>Visual check: true-colour chips separate dunes from bare desert, where spectral thresholds cannot</h2>
+<div class="two"><div>
+<p>Each chip is 2.5 × 2.5 km at 10 m; the cyan box is the 200 m buffer. <b>Dune field</b> means crescentic, linear or transverse dune forms visible inside the buffer. <b>Sand sheet</b> means sand cover without dune relief. <b>Gravel / bare soil</b> means darker, mottled plains with tracks and shrubs.</p>
+<p>The same 2023 Q3 scenes, scored with spectral rules, give these mean sand-like fractions by visual class. The rules rate gravel plains almost as "sandy" as dunes, which is why spectral percentages cannot rank the roads.</p></div>
+<div class="scroll"><table><thead><tr><th>Visual class</th><th>n</th><th>Repo rule</th><th>Strict rule</th><th>Strict, brightness ≥ 0.25</th></tr></thead><tbody>{{SVROWS}}</tbody></table></div></div>
+<figure><img src="vis_batha_haradh.jpg" alt="32 Batha–Haradh chips"><figcaption>Al-Batha–Haradh: an unbroken crescentic dune field from s0043 to s0157, sand sheet s0165–s0190, sabkha s0214–s0247, with towns only at the two ends.</figcaption></figure>
+<figure><img src="vis_ahsa_salwa.jpg" alt="32 Al-Ahsa–Salwa chips"><figcaption>Al-Ahsa–Salwa: Hofuf city and farms (s0004–s0027), dunes s0032–s0090, sand sheet s0094–s0137, then the coastal sabkha and border port.</figcaption></figure>
+<figure><img src="vis_abqaiq_salasil.jpg" alt="32 Abqaiq–Salasil chips"><figcaption>Abqaiq–Salasil: dunes interleaved with fenced farms, settlements and interchanges along a short road.</figcaption></figure>
+<figure><img src="vis_ahsa_riyadh.jpg" alt="32 Al-Ahsa–Riyadh chips"><figcaption>Al-Ahsa–Riyadh: mostly pale gravel and rocky plains. Red Dahna dunes appear only around s0175–s0206, and Riyadh city fills the last ~40 km.</figcaption></figure>
+</div></section>
+
+<section class="band" id="invalid" style="background:var(--card)"><div class="wrap">
+<h2>Valid vs invalid segments: almost nothing is invalid because of imagery</h2>
+<p>The repository has no segment-level valid/invalid label set. Its only eligibility rule is valid coverage (<code>apply_coverage_rule</code>), and that threshold is still unset (<code>minimum_valid_coverage: null</code>). I therefore split invalidity by cause and measured each cause separately. No invalid case was treated as sand-free.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Road</th><th>Geometry</th><th>Weather</th><th>Cloud-affected segment-quarters (median scene &lt;50% clear)</th><th>Unreadable archive files</th><th>Segment-quarters without a usable scene</th></tr></thead><tbody>{{INVROWS}}</tbody></table></div>
+<ul>
+<li><b>Cloud:</b> 13–17% of scene-pixels are flagged cloud, but the cloud is transient. The minimum is 6 clear dates in any segment-quarter, and only 2023 Q1 is noticeably affected. On Riyadh, the clear scene of its cloud-affected quarters gives a {{CLOUD_R}} sand-like fraction against {{REST_R}} elsewhere. These are missing observations, not negatives.</li>
+<li><b>Bright sand flagged as cloud:</b> cloud or snow flags on tiles under 1% cloud cover only 0.04–0.11% of pixels. The known failure of the Scene Classification Layer on bright sand is negligible here.</li>
+<li><b>Missing imagery:</b> none at segment-quarter level. The 12 unreadable files (mostly 7 Jan 2022) were replaced by other dates in the same quarter.</li>
+<li><b>Geometry and weather:</b> these are road ends in towns, ports or interchanges. The exceptions are Abqaiq s0036, an interchange inside dunes, and Batha s0003, sand beside a settlement. Excluding them removes almost no sand evidence.</li></ul>
+<figure><img src="invalid_chips.jpg" alt="Cloudy versus clear scene pairs and problem segments"><figcaption>Top row: the cloudiest scene against the clearest scene in the same quarter. Dunes are hidden by cloud at Batha s0130 and Salwa s0038, and visible on the clear date. Bottom row: the geometry and weather problem segments.</figcaption></figure>
+</div></section>
+
+<section class="band" id="data"><div class="wrap">
+<h2>Data availability is equal across roads; the measured quarterly "change" is mostly noise</h2>
+<div class="two"><div><h3>Clear dates per segment-quarter (≥80% clear), 2021–25</h3><svg class="chart" id="c1" role="img" aria-label="Clear dates per quarter by road"></svg></div>
+<div><h3>Mean spectral sand-like fraction per quarter (strict rule)</h3><svg class="chart" id="c2" role="img" aria-label="Sand-like fraction per quarter by road"></svg></div></div>
+<div class="key" id="lk"></div>
+<div class="scroll"><table><thead><tr><th>Road</th><th>Between-segment SD</th><th>Mean |quarter-to-quarter change|</th><th>Scene-to-scene difference, same quarter</th><th>Changes ≥ 10 pp</th></tr></thead><tbody>{{TEMPROWS}}</tbody></table></div>
+<p class="callout">On Batha–Haradh and Salwa, the average quarterly change (2.7 and 3.1 pp) is only about 1.5 times the difference between two scenes from the same dry-season quarter ({{REPB}} and {{REPS}}). That noise floor is a lower bound, because it is measured only in Q3. The larger swings on Riyadh and Abqaiq–Salasil come from gravel and carbonate surfaces crossing the B11/B12 threshold from season to season, which is an artefact of the rule. A forecaster trained on the present target would mostly learn noise and rule artefacts, which is the main reason the target must change.</p>
+<p class="note">Sentinel-2 Collection-1 L2A for 2021 and 2023–25; standard L2A for 2022 because Collection-1 lacks most of 2022 in the public archive, with per-scene offsets applied. 2023 Q1 is the only quarter with fewer than 13 clear dates on average.</p>
+</div></section>
+
+<section class="band" id="robust" style="background:var(--card)"><div class="wrap two">
+<div><h2>Robustness: spectral rankings flip, but the visual ranking holds</h2>
+<p>The robustness grid combined 72 sand-rule settings (brightness 0.10–0.30, NDVI 0.10–0.20, B11/B12 1.10, 1.15, 1.20 or none) with 3 validity cut-offs (scene ≥50%, ≥80% or ≥95% clear) and 3 exclusion sets (none; geometry and weather; plus non-desert segments), {{NROB}} variants in all. This is the number of variants in which each road had the highest spectral sand-like prevalence:</p>
+{{ROBROWS}}
+<p>Batha–Haradh comes first in {{FIRST_B}} of {{NROB}} variants (83%) and Salwa in {{FIRST_S}}. The spectral evidence leans the same way as the visual evidence, but not in every variant. Those differences mostly reflect how much urban and farm land each road has (strict-rule scores: urban 90%, farm 92%, gravel 98%, dune 99.7%), not dune exposure. That is why spectral prevalence supports the recommendation without deciding it.</p></div>
+<div><h3>Visual metrics under different criteria</h3><div class="scroll"><table><thead><tr><th>Criterion</th><th>Batha</th><th>Salwa</th><th>Abqaiq</th><th>Riyadh</th></tr></thead><tbody>
+<tr><td>Dune share, all samples</td><td><b>53%</b></td><td>41%</td><td>38%</td><td>13%</td></tr>
+<tr><td>Dune + sand sheet</td><td><b>72%</b></td><td>66%</td><td>41%</td><td>34%</td></tr>
+<tr><td>Dune share, desert samples only</td><td>57%</td><td><b>59%</b></td><td>92%*</td><td>17%</td></tr>
+<tr><td>Estimated dune segments</td><td><b>≈139</b></td><td>≈62</td><td>≈18</td><td>≈41</td></tr>
+<tr><td>Usable desert segments</td><td><b>≈245</b></td><td>≈105</td><td>≈19</td><td>≈246</td></tr></tbody></table></div>
+<p class="note">*Only 13 of Abqaiq's 32 samples are desert. Batha wins every metric that reflects how much dune-exposed corridor a model can learn from. Among desert segments only, Salwa and Abqaiq are as dune-rich or richer, which is why confidence is moderate rather than high.</p></div>
+</div></section>
+
+<section class="band" id="implications"><div class="wrap">
+<h2>What changes in the research after narrowing to one road</h2>
+<div class="two"><div>
+<h3>Keep</h3><ul>
+<li>Sentinel-2 L2A, the SCL valid set {4,5,6,7}, 1 km segments with a 200 m buffer, the quarterly cadence, and the 2021–23 / 2024 / 2025 temporal roles.</li>
+<li>Persistence and seasonal-naïve baselines, MAE as the primary metric, the matched-row comparison, the weather ablation, and the rules that missing is not zero and provenance is kept.</li>
+<li>The annotation guide's six label classes. They match what the chips show.</li></ul>
+<h3>Change the objective and scope</h3><ul>
+<li>Retitle as a single-corridor case study. The plan's 18 December decision table already allows this ("One corridor passes…").</li>
+<li>Objectives 3–4: drop "held-out corridor" transfer claims. Test transfer within the road (unseen chainage blocks) and forward in time.</li></ul>
+<h3>Change the target</h3><ul>
+<li>Buffer sand % saturates in dune fields under every rule tested, so it cannot express encroachment. Add a <b>near-road target</b>: the sand fraction in a 0–50 m strip each side, and a pavement sand index over the carriageway pixels, because dark asphalt brightens when sand covers it. Optionally add the distance from the road to the nearest dune front.</li>
+<li>Replace fixed thresholds with a classifier trained on labelled pixels (sand, bright soil, sabkha, built, vegetation), using texture features for dunes. Freeze it before 2025 is opened.</li></ul></div>
+<div>
+<h3>Change the experimental design</h3><ul>
+<li>Replace leave-one-corridor-out with <b>spatial-block × temporal</b> validation: contiguous chainage blocks of about 15–20 km with 2 km gaps, train on 2021–23, tune on 2024, test on 2025 in held-out blocks. <code>splits.py</code> and the <code>corridor_id</code> one-hot in <code>experiments.py</code> must change.</li>
+<li>Recompute the low/medium/high tercile thresholds on the new target from training blocks only. On a saturated target they collapse.</li>
+<li>ERA5-Land at 0.1° gives only a few cells along the road, so weather features become mostly temporal. State that limitation in the ablation.</li></ul>
+<h3>Leakage and sampling bias to guard against</h3><ul>
+<li>Strong spatial autocorrelation in the dune field: neighbouring segments must never be split across train and test without a gap.</li>
+<li>One scene serves many segments in a quarter, so scene-level artefacts are shared across rows. Report block-level uncertainty.</li>
+<li>Keep <code>batha_haradh-s0150</code>, the cross-corridor pilot's prior holdout, out of development, as the repo already notes.</li>
+<li>Visual and reference labels must be grouped by block, consistent with the annotation guide.</li></ul>
+<h3>Evaluation</h3><ul>
+<li>Report MAE by block and by land class (dune, sheet, sabkha), compare against the scene-to-scene noise floor, and report macro-F1 and high-risk recall on the new risk classes.</li></ul></div></div>
+</div></section>
+
+<section class="band" id="issues" style="background:var(--card)"><div class="wrap">
+<h2>Inconsistencies found in the repository and documents</h2>
+<ol>
+<li><b>The evidence is not in the repository.</b> Every output cited in the docs (archive inventory, Salwa Q1 composite, weather archive, cross-corridor pilot) is gitignored and not on this machine. The checkout holds code and docs only.</li>
+<li><b>The final report and the repo disagree.</b> The report specifies Sentinel-2 plus Landsat 8–9, monthly aggregation, terrain, vegetation and distance features, an AHP comparator, and macro-F1 / high-risk recall. The repo uses Sentinel-2 only, quarterly composites, sand lags plus weather, and regression MAE.</li>
+<li>The report describes "ten collection areas". The code uses one centerline per corridor.</li>
+<li><code>configs/project.json</code> names Abqaiq–Salasil as the pilot, while the latest scripts and queue focus on Salwa.</li>
+<li><code>docs/methods_and_limitations.md</code> still says no corridor data, weather or imagery exists. That is stale against the status documents.</li>
+<li>The provisional rule's own repo check (Salwa s0001, 2022) gave 3,897 of 3,974 pixels = 98.1% sand. The same saturation appears on all roads here.</li>
+<li>The coverage threshold is unset, so "valid" is undefined in the pipeline. This analysis shows the threshold will hardly ever bind.</li>
+<li>Naming: "Buqayq–Salisil" in the brief and "Abqaiq–Salasil" in the code are the same road.</li></ol>
+</div></section>
+
+<section class="band" id="methods"><div class="wrap">
+<h2>Methods, provenance and what was not measured</h2>
+<div class="two"><div><h3>Measured here</h3><ul>
+<li><b>Geometry:</b> rebuilt from the four approved KMZs with the repo's rules. The counts match the documentation exactly (153 / 328 / 47 / 261 = 789). Two within-road buffer overlaps were found, and none across roads.</li>
+<li><b>Catalogue:</b> 9,195 Sentinel-2 L2A scenes, 2021–25, from the public Earth Search archive.</li>
+<li><b>Validity:</b> SCL class counts inside every buffer for every scene, 518,318 segment-scene records.</li>
+<li><b>Spectral screening:</b> one clearest scene per segment-quarter, 15,780 in all, at 20 m, plus 2,180 repeat readings for 2023 Q3 and 2024 Q3 and a 72-setting threshold grid.</li>
+<li><b>Visual QA:</b> 128 systematic chips plus 16 invalid-segment chips, from one interpreter.</li></ul></div>
+<div><h3>Taken from repo documents, not re-measured</h3><ul><li>Weather availability (s0151 rejected; the archive otherwise complete at 15,760 rows).</li><li>The earlier Salwa and Abqaiq spot-check values.</li></ul>
+<h3>Not available, so not claimed</h3><ul><li>Independent reference labels, a validated sand map, pavement-level sand observations, dune migration rates, and traffic or maintenance records.</li><li>The spectral sand values are screening estimates, not research targets.</li></ul>
+<p class="note">Scripts for every number on this page are in <code>outputs/road_selection_2026-12-12/scripts/</code> of the local checkout, outside Git tracking, with no repository file modified.</p></div></div>
+</div></section>
+<script>{
+const D={{DATA}};
+const col=["var(--claret)","var(--teal)","#8d8681","var(--ink)"];
+document.getElementById("lk").innerHTML=D.roads.map((r,i)=>`<span><i style="background:${col[i]}"></i>${r.name}</span>`).join("");
+function draw(id,key,lo,hi,fmt){const s=document.getElementById(id);const W=s.clientWidth||600,H=260,L=44,B=28,T=10,Rr=10;
+ const x=i=>L+(W-L-Rr)*i/(D.QS.length-1),y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
+ let g="";for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;g+=`<line x1="${L}" x2="${W-Rr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" font-size="12" text-anchor="end" fill="var(--mute)">${fmt(v)}</text>`}
+ D.QS.forEach((q,i)=>{if(q.endsWith("Q1"))g+=`<text x="${x(i)}" y="${H-8}" font-size="12" text-anchor="middle" fill="var(--mute)">${q.slice(0,4)}</text>`});
+ D.roads.forEach((r,j)=>{const p=r[key].map((v,i)=>v==null?null:`${x(i)},${y(v)}`).filter(Boolean).join(" ");g+=`<polyline points="${p}" fill="none" stroke="${col[j]}" stroke-width="2.2"/>`});
+ s.innerHTML=g;}
+const ro=new ResizeObserver(()=>{draw("c1","clear",8,26,v=>v.toFixed(0));draw("c2","temporal",40,100,v=>v.toFixed(0)+"%")});ro.observe(document.getElementById("c1"));
+}</script>
+</body></html>
