@@ -5,6 +5,8 @@ default spectral rule only to expose sensitivity and repeat-observation noise.
 """
 from __future__ import annotations
 
+import argparse
+import csv
 import json
 from pathlib import Path
 
@@ -25,15 +27,27 @@ def classify(bands: np.ndarray, valid: np.ndarray) -> float | None:
     return None if denominator == 0 else 100.0 * int(classes["sand"].sum()) / denominator
 
 
+def read_coverage(path):
+    with path.open(newline="") as handle:
+        return next(csv.DictReader(handle))
+
+
 def main() -> None:
-    OUT.mkdir(parents=True, exist_ok=True)
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--segment", default="ahsa_salwa-s0001")
+    parser.add_argument("--quarters", nargs="+", default=QUARTERS)
+    args = parser.parse_args()
+    base = BASE.parent / args.segment
+    out = OUT if args.segment == "ahsa_salwa-s0001" and tuple(args.quarters) == QUARTERS else OUT / args.segment
+    quarters = args.quarters
+    out.mkdir(parents=True, exist_ok=True)
     observations = []
     composites = {}
     coverage_rows = {}
     repeats = {}
-    for quarter in QUARTERS:
-        directory = BASE / quarter
-        coverage = next(__import__("csv").DictReader((directory / "coverage.csv").open()))
+    for quarter in quarters:
+        directory = base / quarter
+        coverage = read_coverage(directory / "coverage.csv")
         coverage_rows[quarter] = coverage
         buffer_pixels = int(coverage["buffer_pixels"])
         crop_bands, crop_masks = [], []
@@ -44,7 +58,7 @@ def main() -> None:
             crop_bands.append(bands)
             crop_masks.append(valid)
             observations.append({
-                "segment_id": "ahsa_salwa-s0001", "quarter": quarter,
+                "segment_id": args.segment, "quarter": quarter,
                 "scene_id": crop.stem, "valid_pixel_count": int(valid.sum()),
                 "eligible_buffer_pixel_count": buffer_pixels,
                 "valid_coverage_pct": 100.0 * valid.sum() / buffer_pixels,
@@ -68,7 +82,7 @@ def main() -> None:
                 repeats[quarter].append((repeat, np.any(masks, axis=0), len(indices)))
 
     comparisons = []
-    for first, second in zip(QUARTERS, QUARTERS[1:]):
+    for first, second in zip(quarters, quarters[1:]):
         if first not in repeats or second not in repeats:
             continue
         halves = repeats[first] + repeats[second]
@@ -84,20 +98,20 @@ def main() -> None:
                                 within_quarter_signed_pp=[estimates[1]-estimates[0], estimates[3]-estimates[2]],
                                 between_quarter_full_composite_pp=classify(composites[second][0], common) -
                                 classify(composites[first][0], common)))
-    write_json(OUT / "complete_quarter_repeats.json", {
+    write_json(out / "complete_quarter_repeats.json", {
         "method": "Alternating acquisition dates form disjoint halves. All estimates use the intersection of all four masks.",
         "status": "provisional split-half diagnostic; one split per pair does not estimate a confidence interval",
         "comparisons": comparisons,
     })
 
-    write_csv(OUT / "scene_measurements.csv", observations, list(observations[0]))
+    write_csv(out / "scene_measurements.csv", observations, list(observations[0]))
     quarter_rows = []
-    for quarter in QUARTERS:
+    for quarter in quarters:
         subset = [r for r in observations if r["quarter"] == quarter and r["provisional_sand_cover_pct"] is not None]
         bands, valid = composites[quarter]
         values = np.array([r["provisional_sand_cover_pct"] for r in subset], dtype=float)
         quarter_rows.append({
-            "segment_id": "ahsa_salwa-s0001", "quarter": quarter,
+            "segment_id": args.segment, "quarter": quarter,
             "composite_status": ("complete" if len(subset) == int(coverage_rows[quarter]["scenes_expected"])
                                  else f"partial_checkpoint_{len(subset)}_of_{coverage_rows[quarter]['scenes_expected']}"),
             "scene_count": len(subset), "composite_valid_pixel_count": int(valid.sum()),
@@ -108,7 +122,7 @@ def main() -> None:
             "within_quarter_scene_range_pp": float(values.max() - values.min()) if len(values) else "",
             "mapping_status": "provisional_unapproved",
         })
-    write_csv(OUT / "quarter_stability.csv", quarter_rows, list(quarter_rows[0]))
+    write_csv(out / "quarter_stability.csv", quarter_rows, list(quarter_rows[0]))
 
     sensitivity = []
     for threshold in THRESHOLDS:
@@ -121,10 +135,10 @@ def main() -> None:
             "mean_within_quarter_scene_sd_pp": float(np.mean([r["within_quarter_scene_sd_pp"] for r in retained if r["within_quarter_scene_sd_pp"] != ""])) if any(r["within_quarter_scene_sd_pp"] != "" for r in retained) else "",
             "approval_status": "diagnostic_only_insufficient_support",
         })
-    write_csv(OUT / "coverage_sensitivity.csv", sensitivity, list(sensitivity[0]))
+    write_csv(out / "coverage_sensitivity.csv", sensitivity, list(sensitivity[0]))
 
     changes = []
-    for first, second in zip(QUARTERS, QUARTERS[1:]):
+    for first, second in zip(quarters, quarters[1:]):
         a, va = composites[first]
         b, vb = composites[second]
         common = va & vb
@@ -133,7 +147,7 @@ def main() -> None:
         first_pct = 100.0 * ca.sum() / common.sum() if common.any() else None
         second_pct = 100.0 * cb.sum() / common.sum() if common.any() else None
         changes.append({
-            "segment_id": "ahsa_salwa-s0001", "from_quarter": first, "to_quarter": second,
+            "segment_id": args.segment, "from_quarter": first, "to_quarter": second,
             "common_valid_pixel_count": int(common.sum()),
             "common_valid_fraction_of_union": float(common.sum() / (va | vb).sum()),
             "from_provisional_sand_pct_common_footprint": first_pct,
@@ -141,8 +155,8 @@ def main() -> None:
             "provisional_change_pp": None if first_pct is None else second_pct - first_pct,
             "interpretation_status": "unvalidated_mapping_do_not_interpret_as_sand_movement",
         })
-    write_csv(OUT / "common_footprint_changes.csv", changes, list(changes[0]))
-    write_json(OUT / "status.json", {
+    write_csv(out / "common_footprint_changes.csv", changes, list(changes[0]))
+    write_json(out / "status.json", {
         "mapping_rule": {"name": "provisional_default_rule", "ndvi_max": 0.2,
                          "brightness_min": 0.12, "swir_min": 0.08,
                          "feature_order": ["B04_red", "B08_nir", "B11_swir16"],

@@ -27,6 +27,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--paper-assessment", action="store_true")
     parser.add_argument("--batha-landmarks", action="store_true")
+    parser.add_argument("--targeted-two-class", action="store_true")
     args = parser.parse_args()
     # Fixed chainage samples away from the previously reviewed sites.
     sites = ({site: "reserved_evaluation_candidate" for site in (
@@ -39,13 +40,20 @@ def main():
         sites = {f"batha_haradh-s{index:04d}": "reserved_evaluation_candidate"
                  for index in (261, 254, 137, 122, 188, 58)}
         out = OUT / "batha_landmark_screen"
+    if args.targeted_two_class:
+        sites = dict.fromkeys(
+            ("ahsa_salwa-s0010", "ahsa_salwa-s0041", "ahsa_salwa-s0065",
+             "batha_haradh-s0020", "batha_haradh-s0075", "batha_haradh-s0235"),
+            "targeted_two_class_screen_candidate",
+        )
+        out = OUT / "targeted_two_class_screen"
     out.mkdir(parents=True, exist_ok=True)
     buffers = gpd.read_file("data/processed/geometry.gpkg", layer="buffers_200m").set_index("segment_id")
     assert len(buffers) == buffers.index.nunique() == 789
     reserves = [s for s, role in sites.items() if role == "reserved_evaluation_candidate"]
-    evaluation = buffers.loc[reserves[0]].geometry
+    evaluation = buffers.loc[reserves[0] if reserves else next(iter(sites))].geometry
     scratch = Path(mkdtemp(prefix="mheel-cross-corridor-",
-                           dir=out if args.paper_assessment or args.batha_landmarks else "/private/tmp"))
+                           dir=out if out != OUT else "/private/tmp"))
 
     def screen(item):
         site, role = item
