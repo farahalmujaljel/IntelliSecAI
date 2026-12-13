@@ -1,4 +1,5 @@
 """Screen four preassigned segments using single public reference previews."""
+import argparse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 import json
@@ -23,11 +24,21 @@ SITES = {
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--paper-assessment", action="store_true")
+    args = parser.parse_args()
+    # Fixed chainage samples away from the previously reviewed sites.
+    sites = ({site: "reserved_evaluation_candidate" for site in (
+        "ahsa_salwa-s0020", "ahsa_salwa-s0080", "ahsa_salwa-s0120",
+        "batha_haradh-s0040", "batha_haradh-s0100", "batha_haradh-s0200",
+    )} if args.paper_assessment else SITES)
+    out = OUT / "fresh_assessment" if args.paper_assessment else OUT
+    out.mkdir(parents=True, exist_ok=True)
     buffers = gpd.read_file("data/processed/geometry.gpkg", layer="buffers_200m").set_index("segment_id")
     assert len(buffers) == buffers.index.nunique() == 789
-    reserves = [s for s, role in SITES.items() if role == "reserved_evaluation_candidate"]
+    reserves = [s for s, role in sites.items() if role == "reserved_evaluation_candidate"]
     evaluation = buffers.loc[reserves[0]].geometry
-    scratch = Path(mkdtemp(prefix="mheel-cross-corridor-", dir="/private/tmp"))
+    scratch = Path(mkdtemp(prefix="mheel-cross-corridor-", dir=out if args.paper_assessment else "/private/tmp"))
 
     def screen(item):
         site, role = item
@@ -89,8 +100,8 @@ def main():
         return record
 
     with ThreadPoolExecutor(max_workers=4) as pool:
-        records = list(pool.map(screen, SITES.items()))
-    write_json(OUT / "reference_screen.json", records)
+        records = list(pool.map(screen, sites.items()))
+    write_json(out / "reference_screen.json", records)
     print(json.dumps(records, indent=2))
 
 

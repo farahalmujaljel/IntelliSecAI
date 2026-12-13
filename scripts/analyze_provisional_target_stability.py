@@ -30,6 +30,7 @@ def main() -> None:
     observations = []
     composites = {}
     coverage_rows = {}
+    repeats = {}
     for quarter in QUARTERS:
         directory = BASE / quarter
         coverage = next(__import__("csv").DictReader((directory / "coverage.csv").open()))
@@ -54,6 +55,40 @@ def main() -> None:
                           for index in range(3)])
         valid = np.any(crop_masks, axis=0)
         composites[quarter] = (bands, valid)
+        if coverage["status"] == "complete" and len(crop_bands) == int(coverage["scenes_expected"]):
+            # Interleave acquisitions in date order to give both halves comparable seasonal support.
+            order = sorted(range(len(crop_bands)), key=lambda index: (
+                observations[-len(crop_bands) + index]["scene_id"][11:26]))
+            repeats[quarter] = []
+            for parity in (0, 1):
+                indices = order[parity::2]
+                masks = [crop_masks[index] for index in indices]
+                repeat = np.stack([quarterly_median([crop_bands[index][band] for index in indices], masks)[0]
+                                   for band in range(3)])
+                repeats[quarter].append((repeat, np.any(masks, axis=0), len(indices)))
+
+    comparisons = []
+    for first, second in zip(QUARTERS, QUARTERS[1:]):
+        if first not in repeats or second not in repeats:
+            continue
+        halves = repeats[first] + repeats[second]
+        common = np.logical_and.reduce([mask for _, mask, _ in halves])
+        estimates = [classify(bands, common) for bands, _, _ in halves]
+        if not common.any():
+            continue
+        comparisons.append(dict(from_quarter=first, to_quarter=second,
+                                counts=[count for _, _, count in halves],
+                                common_pixels=int(common.sum()),
+                                common_coverage_pct=100 * common.sum() / int(coverage_rows[first]["buffer_pixels"]),
+                                half_estimates_pct=estimates,
+                                within_quarter_signed_pp=[estimates[1]-estimates[0], estimates[3]-estimates[2]],
+                                between_quarter_full_composite_pp=classify(composites[second][0], common) -
+                                classify(composites[first][0], common)))
+    write_json(OUT / "complete_quarter_repeats.json", {
+        "method": "Alternating acquisition dates form disjoint halves. All estimates use the intersection of all four masks.",
+        "status": "provisional split-half diagnostic; one split per pair does not estimate a confidence interval",
+        "comparisons": comparisons,
+    })
 
     write_csv(OUT / "scene_measurements.csv", observations, list(observations[0]))
     quarter_rows = []
