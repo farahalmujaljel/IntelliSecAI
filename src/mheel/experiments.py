@@ -87,7 +87,8 @@ def run_experiments(panel_path: Path, manifest_path: Path, output: Path, config:
         holdouts.append((fold, fitted, test))
     output.mkdir(parents=True, exist_ok=True)
     write_json(output / "frozen_run_manifest.json", frozen)
-    if not synthetic and not exploratory and len(holdouts) != len(config["corridors"]):
+    expected_folds = len(set(manifest.fold))
+    if not synthetic and not exploratory and len(holdouts) != expected_folds:
         report = {"synthetic": False, "matched_row_count": len(matched), "prediction_count": 0,
                   "eligible_folds": len(holdouts), "status": "blocked_incomplete_fold_coverage"}
         write_json(output / "experiment_report.json", report)

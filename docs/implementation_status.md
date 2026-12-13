@@ -18,6 +18,11 @@ Verified 2026-12-13 from repository artifacts and executed pipeline commands. Th
 - Rebuilt the two-corridor paper audit: 8,280 logical segment-quarter rows and zero currently eligible forecast rows.
 - Ran the full automated test suite: 30 tests passed.
 - Resumed bounded Sentinel-2 processing without restarting validated work. Salwa s0001 2021Q3 advanced from 1/33 to 2/33 validated scenes (3,974/3,974 buffer pixels observed). Batha s0001 2021Q4 advanced from 1/31 to 2/31 validated scenes (3,999/3,999 buffer pixels observed).
+- Reconciled the two complete composites as Salwa s0001 2021Q1 (29/29 scenes) and 2021Q2 (35/35 scenes). Both have 3,974/3,974 observed buffer pixels, source manifests containing every validated catalogue scene ID, and composite hashes matching the GeoTIFFs.
+- Started one full, bounded Salwa s0001 2021Q3 writer with `configs/paper_2027.json`, a 400 MiB staging cap, and no diagnostic scene limit. It reuses the existing checksummed Q3 crops. The writer must finish before the Q1/Q2/Q3 diagnostic integration check can run.
+- Prepared a prediction-blind Salwa s0030 independent-assessment candidate packet under `outputs/review/salwa_s0030_independent_candidate/`. The saved provider polygon dated 2024-08-28 covers all ten preselected points; its WV02 reference resolution is 0.5 m, reported source accuracy is 8.47 m, and the exact project-catalogued Sentinel-2 scene is dated 2024-08-29. Stable-feature registration, human labels, reviewer identity, and approval remain pending.
+- Measured provisional target stability under `outputs/review/target_validation_provisional/`. Across the currently available Salwa s0001 crops, candidate 70%, 80%, 90%, and 95% coverage thresholds all retain the same three 100%-coverage composites (two complete, one partial), so these data cannot discriminate among thresholds. The unapproved default rule maps 97.63%, 97.81%, and 98.06% sand in Q1/Q2/partial-Q3; those values are diagnostics, not research targets.
+- Corrected split execution so the primary frozen manifest pools both corridors and assigns roles strictly by target year: 2021–2023 training, 2024 validation, and 2025 testing. Corridor holdouts remain separate supplementary manifests. Automated coverage now includes 31 passing tests.
 
 ## Verified blockers and scientific gates
 
@@ -29,7 +34,7 @@ Verified 2026-12-13 from repository artifacts and executed pipeline commands. Th
 ## Next executable actions
 
 1. Continue the resumable bounded Salwa Q3 and Batha Q4 batches, then define and validate an observation-sufficiency stopping rule so `complete` does not incorrectly mean catalog exhaustion.
-2. Prepare and independently review a blinded, two-class annotation set spanning both corridors, multiple seasons/years, and difficult non-sand surfaces. Keep it separate from development data.
+2. Independently review the prepared Salwa s0030 packet, verify stable-feature registration against the decoded Sentinel grid, populate exact pixel addresses, and label sand/non-sand/uncertain. Expand the blinded assessment across both corridors, seasons/years, and difficult non-sand surfaces while keeping it separate from development data.
 3. Retry or diagnose the ERA5 24.8 N, 50.8 E cell response without imputation.
 4. Only after reference evaluation and coverage sensitivity: freeze the mapping model, generate targets, validate changes, assemble the leakage-safe panel, and run research forecasting experiments.
 

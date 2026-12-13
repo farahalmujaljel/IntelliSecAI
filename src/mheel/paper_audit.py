@@ -134,6 +134,10 @@ def build_paper_audit(config, root):
         for batch in json.loads(weather_report.read_text()).get("batches", []):
             if batch.get("status") == "failed":
                 errors.append({"path": str(weather_report.relative_to(root)), **batch})
+    priority_segment = "ahsa_salwa-s0001"
+    resume_quarter = next((quarter for quarter in period_quarters
+                           if coverage.get((priority_segment, quarter), {}).get("status") != "complete"),
+                          period_quarters[-1])
     summary = {
         "scope": sorted(active),
         "segment_quarter_rows": len(rows),
@@ -146,7 +150,7 @@ def build_paper_audit(config, root):
         "errors": errors,
         "next_resume_command": (
             ".venv/bin/mheel --config configs/paper_2027.json satellite-archive-batch "
-            "ahsa_salwa 2021Q2 --stage-mib 400 --segments 1 --scenes 2"
+            f"ahsa_salwa {resume_quarter} --stage-mib 400 --segments 1"
         ),
         "blocking_gate": (
             "Mapping and valid-coverage rules remain unfrozen pending an unused active-corridor "

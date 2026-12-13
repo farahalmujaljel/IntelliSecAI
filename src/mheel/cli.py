@@ -18,7 +18,7 @@ from .io import load_config, read_csv, write_csv, write_json
 from .metrics import regression_metrics
 from .models import persistence, seasonal_naive
 from .panel import assemble_panel, validate_panel
-from .splits import build_loco_manifests
+from .splits import build_chronological_manifest, build_loco_manifests
 
 
 def _config(args: argparse.Namespace):
@@ -93,14 +93,16 @@ def research_experiment(args: argparse.Namespace) -> int:
         print("blocked: panel provenance or validation gate failed", file=sys.stderr)
         return 2
     output = root / config["paths"]["outputs"] / "research"
-    manifest = build_loco_manifests(rows, config)
-    path = output / "loco_manifest.csv"
+    manifest = build_chronological_manifest(rows, config)
+    path = output / "chronological_manifest.csv"
     write_csv(path, manifest, list(manifest[0]))
     report = run_experiments(panel, path, output, config)
+    supplementary = build_loco_manifests(rows, config)
+    write_csv(output / "loco_manifest.csv", supplementary, list(supplementary[0]))
     if report["prediction_count"]:
         build_reports(output / "predictions.csv", output / "reporting", config["large_change_threshold_pp"])
     print(f"research experiment: {report['eligible_folds']} eligible folds")
-    return 0 if report["eligible_folds"] == len(config["corridors"]) else 2
+    return 0 if report["eligible_folds"] == 1 else 2
 
 
 def exploratory_experiment(args: argparse.Namespace) -> int:
@@ -130,10 +132,12 @@ def split(args: argparse.Namespace) -> int:
     if not validation["valid"]:
         print("blocked: panel validation failed", file=sys.stderr)
         return 1
-    manifests = build_loco_manifests(rows, config)
+    manifests = build_chronological_manifest(rows, config)
     fields = ["fold", "held_out_corridor", "corridor_id", "segment_id", "issue_quarter", "target_quarter", "role", "reason"]
     output = root / config["paths"]["outputs"] / "splits"
-    write_csv(output / "loco_manifest.csv", manifests, fields)
+    write_csv(output / "chronological_manifest.csv", manifests, fields)
+    supplementary = build_loco_manifests(rows, config)
+    write_csv(output / "loco_manifest.csv", supplementary, fields)
     counts = Counter((row["fold"], row["role"]) for row in manifests)
     write_json(output / "counts.json", {f"{fold}:{role}": count for (fold, role), count in sorted(counts.items())})
     print(f"split: wrote {len(manifests)} assignments")
@@ -143,7 +147,7 @@ def split(args: argparse.Namespace) -> int:
 def evaluate(args: argparse.Namespace) -> int:
     config, root = _config(args)
     panel_path = root / config["paths"]["panel"]
-    manifest_path = root / config["paths"]["outputs"] / "splits" / "loco_manifest.csv"
+    manifest_path = root / config["paths"]["outputs"] / "splits" / "chronological_manifest.csv"
     if not panel_path.exists() or not manifest_path.exists():
         print("blocked: validated panel and split manifest are required", file=sys.stderr)
         return 2

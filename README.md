@@ -10,7 +10,7 @@ The IntelliSecAI 2027 paper uses `configs/paper_2027.json`, which is also the
 CLI default. The broader MHEEL graduation-project geometry and
 `configs/project.json` retain Al-Ahsa–Riyadh and Abqaiq–Salasil for later work.
 
-## Paper status (12 December 2026)
+## Paper status (13 December 2026)
 
 - The verified paper geometry contains 414 approximately 1 km segments:
   153 on Al-Ahsa–Salwa (152.7227 km) and 261 on Al-Batha–Haradh
@@ -25,10 +25,11 @@ CLI default. The broader MHEEL graduation-project geometry and
   exploratory outputs are active and remain provisional.
 - Sentinel-2 catalogue coverage exists for all 414 segments in all 20 quarters
   from 2021Q1 through 2025Q4 (3,215 catalogue acquisitions summed across the
-  two corridor-quarter inventories), but pixel processing is complete for only
-  Al-Ahsa–Salwa s0001 in 2021Q1. A resumable 2021Q2 checkpoint has 1/35 scenes
-  processed and zero accepted. There are no complete consecutive
-  lag/issue/target quarters.
+  two corridor-quarter inventories). Pixel processing is complete for
+  Al-Ahsa–Salwa s0001 in 2021Q1 (29/29 validated scenes) and 2021Q2 (35/35),
+  both with full observed buffer coverage. The bounded 2021Q3 writer is
+  resumable and active; there is not yet a complete three-quarter
+  lag/issue/target sequence.
 - ERA5-Land is complete for all 5,220 Batha–Haradh segment-quarters and for
   3,040 of 3,060 Salwa segment-quarters. The recovered CDS response for Salwa
   s0151's 24.8°N, 50.8°E grid cell contains only non-finite values for all five
@@ -178,20 +179,20 @@ Geometry QA and the paper map are written to
 The 8,280-row readiness manifest and exact resume state are written to
 `outputs/paper_2027/segment_quarter_audit.csv` and
 `outputs/paper_2027/resume_status.json`.
-When supported, canonical targets, panel, splits, models, predictions, and
+When supported, canonical targets, panel, primary chronological splits,
+supplementary corridor-holdout splits, models, predictions, and
 metrics are written under `data/processed/targets.csv`,
 `data/processed/panel.csv`, `outputs/splits/`, `outputs/models/`, and
 `outputs/results/`.
 
-Resume the smallest active satellite cohort with:
+Resume the active Salwa sequence with:
 
 ```bash
-.venv/bin/mheel --config configs/paper_2027.json satellite-archive-batch ahsa_salwa 2021Q2 --stage-mib 400 --segments 1 --scenes 2
+.venv/bin/mheel --config configs/paper_2027.json satellite-archive-batch ahsa_salwa 2021Q3 --stage-mib 400 --segments 1
 ```
 
-The command reuses the verified first crop, holds one writer lock and stages at
-most 400 MiB of native data. Remove `--scenes 2` only when the bounded resume is
-stable enough to complete all 35 scenes for Salwa s0001 in 2021Q2.
+The command reuses verified crops, holds one writer lock and stages at most
+400 MiB of native data. Do not start a second writer for the same cohort.
 Downstream commands stop when real inputs are unavailable and do not manufacture
 observations. Full operational and resume commands are in
 [the runbook](docs/runbook.md); methods and limitations are in

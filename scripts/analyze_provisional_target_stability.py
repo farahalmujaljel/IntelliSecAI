@@ -1,0 +1,123 @@
+"""Measure provisional coverage and temporal stability on real Salwa crops.
+
+This diagnostic never approves or freezes the mapping rule. It uses the current
+default spectral rule only to expose sensitivity and repeat-observation noise.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import numpy as np
+import rasterio
+
+from mheel.imagery import provisional_sand_rule
+from mheel.io import sha256, write_csv, write_json
+
+
+BASE = Path("outputs/satellite/bounded_archive_review/ahsa_salwa-s0001")
+OUT = Path("outputs/review/target_validation_provisional")
+QUARTERS = ("2021Q1", "2021Q2", "2021Q3")
+THRESHOLDS = (0.70, 0.80, 0.90, 0.95)
+
+
+def classify(bands: np.ndarray, valid: np.ndarray) -> float | None:
+    classes = provisional_sand_rule(*bands, valid)
+    denominator = int(classes["sand"].sum() + classes["non_sand"].sum())
+    return None if denominator == 0 else 100.0 * int(classes["sand"].sum()) / denominator
+
+
+def main() -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    observations = []
+    composites = {}
+    for quarter in QUARTERS:
+        directory = BASE / quarter
+        coverage = next(__import__("csv").DictReader((directory / "coverage.csv").open()))
+        buffer_pixels = int(coverage["buffer_pixels"])
+        for crop in sorted((directory / "crops").glob("*.npz")):
+            with np.load(crop) as item:
+                bands = item["bands"]
+                valid = item["valid"].astype(bool)
+            observations.append({
+                "segment_id": "ahsa_salwa-s0001", "quarter": quarter,
+                "scene_id": crop.stem, "valid_pixel_count": int(valid.sum()),
+                "eligible_buffer_pixel_count": buffer_pixels,
+                "valid_coverage_pct": 100.0 * valid.sum() / buffer_pixels,
+                "provisional_sand_cover_pct": classify(bands, valid),
+                "crop_sha256": sha256(crop), "mapping_status": "provisional_unapproved",
+            })
+        raster_path = directory / f"ahsa_salwa-s0001_{quarter}.tif"
+        with rasterio.open(raster_path) as src:
+            bands = src.read()
+        valid = np.isfinite(bands).all(axis=0)
+        composites[quarter] = (bands, valid)
+
+    write_csv(OUT / "scene_measurements.csv", observations, list(observations[0]))
+    quarter_rows = []
+    for quarter in QUARTERS:
+        subset = [r for r in observations if r["quarter"] == quarter and r["provisional_sand_cover_pct"] is not None]
+        bands, valid = composites[quarter]
+        values = np.array([r["provisional_sand_cover_pct"] for r in subset], dtype=float)
+        quarter_rows.append({
+            "segment_id": "ahsa_salwa-s0001", "quarter": quarter,
+            "composite_status": json.loads((BASE / quarter / f"ahsa_salwa-s0001_{quarter}_sources.json").read_text()) and
+                                next(__import__("csv").DictReader((BASE / quarter / "coverage.csv").open()))["status"],
+            "scene_count": len(subset), "composite_valid_pixel_count": int(valid.sum()),
+            "composite_valid_coverage_pct": 100.0 * valid.sum() / int(next(__import__("csv").DictReader((BASE / quarter / "coverage.csv").open()))["buffer_pixels"]),
+            "provisional_composite_sand_cover_pct": classify(bands, valid),
+            "within_quarter_scene_mean_pct": float(values.mean()) if len(values) else "",
+            "within_quarter_scene_sd_pp": float(values.std(ddof=1)) if len(values) > 1 else "",
+            "within_quarter_scene_range_pp": float(values.max() - values.min()) if len(values) else "",
+            "mapping_status": "provisional_unapproved",
+        })
+    write_csv(OUT / "quarter_stability.csv", quarter_rows, list(quarter_rows[0]))
+
+    sensitivity = []
+    for threshold in THRESHOLDS:
+        retained = [r for r in quarter_rows if r["composite_valid_coverage_pct"] >= 100 * threshold]
+        sensitivity.append({
+            "minimum_valid_coverage_pct": int(100 * threshold),
+            "observations_available": len(quarter_rows), "observations_retained": len(retained),
+            "complete_composites_retained": sum(r["composite_status"] == "complete" for r in retained),
+            "partial_composites_retained": sum(r["composite_status"] != "complete" for r in retained),
+            "mean_within_quarter_scene_sd_pp": float(np.mean([r["within_quarter_scene_sd_pp"] for r in retained if r["within_quarter_scene_sd_pp"] != ""])) if any(r["within_quarter_scene_sd_pp"] != "" for r in retained) else "",
+            "approval_status": "diagnostic_only_insufficient_support",
+        })
+    write_csv(OUT / "coverage_sensitivity.csv", sensitivity, list(sensitivity[0]))
+
+    changes = []
+    for first, second in zip(QUARTERS, QUARTERS[1:]):
+        a, va = composites[first]
+        b, vb = composites[second]
+        common = va & vb
+        ca = provisional_sand_rule(*a, common)["sand"]
+        cb = provisional_sand_rule(*b, common)["sand"]
+        first_pct = 100.0 * ca.sum() / common.sum() if common.any() else None
+        second_pct = 100.0 * cb.sum() / common.sum() if common.any() else None
+        changes.append({
+            "segment_id": "ahsa_salwa-s0001", "from_quarter": first, "to_quarter": second,
+            "common_valid_pixel_count": int(common.sum()),
+            "common_valid_fraction_of_union": float(common.sum() / (va | vb).sum()),
+            "from_provisional_sand_pct_common_footprint": first_pct,
+            "to_provisional_sand_pct_common_footprint": second_pct,
+            "provisional_change_pp": None if first_pct is None else second_pct - first_pct,
+            "interpretation_status": "unvalidated_mapping_do_not_interpret_as_sand_movement",
+        })
+    write_csv(OUT / "common_footprint_changes.csv", changes, list(changes[0]))
+    write_json(OUT / "status.json", {
+        "mapping_rule": {"name": "provisional_default_rule", "ndvi_max": 0.2,
+                         "brightness_min": 0.12, "swir_min": 0.08,
+                         "feature_order": ["B04_red", "B08_nir", "B11_swir16"],
+                         "reflectance": "L2A BOA offset and quantification from product metadata"},
+        "scl_valid_classes": [4, 5, 6, 7],
+        "sand_fraction_denominator": "all valid observed pixels inside the 200 m road buffer",
+        "coverage_denominator": "all eligible rasterized buffer pixels",
+        "mapping_approved": False, "coverage_rule_approved": False,
+        "reason": "independent two-class labels and registration review are pending; three quarters from one segment cannot support a general threshold",
+    })
+    print(f"wrote {len(observations)} scene measurements and {len(quarter_rows)} quarter diagnostics")
+
+
+if __name__ == "__main__":
+    main()

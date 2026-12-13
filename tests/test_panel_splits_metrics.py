@@ -2,7 +2,7 @@ import unittest
 
 from mheel.metrics import regression_metrics
 from mheel.panel import validate_panel
-from mheel.splits import build_loco_manifests
+from mheel.splits import build_chronological_manifest, build_loco_manifests
 
 
 CONFIG = {
@@ -37,6 +37,13 @@ class PanelSplitMetricTests(unittest.TestCase):
         holdout_a = [item for item in manifest if item["held_out_corridor"] == "a"]
         self.assertFalse(any(item["corridor_id"] == "a" and item["role"] in {"train", "validation"} for item in holdout_a))
         self.assertTrue(any(item["corridor_id"] == "a" and item["role"] == "test" for item in holdout_a))
+
+    def test_primary_chronological_split_pools_corridors_without_future_leakage(self):
+        rows = [row("a", "2022Q4", "2023Q1"), row("b", "2023Q4", "2024Q1"), row("a")]
+        manifest = build_chronological_manifest(rows, CONFIG)
+        self.assertEqual([item["role"] for item in manifest], ["train", "validation", "test"])
+        self.assertEqual({item["fold"] for item in manifest}, {"chronological_primary"})
+        self.assertEqual({item["corridor_id"] for item in manifest}, {"a", "b"})
 
     def test_metrics(self):
         metrics = regression_metrics([0, 10], [2, 8])
