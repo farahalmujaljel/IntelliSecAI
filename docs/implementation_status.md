@@ -4,6 +4,10 @@
 
 ### Fresh reference checkpoint
 
+The exact s0020 Sentinel crop has validated. The nominal overlay shows the southwest access and northeast greenhouse enclosure in both images. Road cross-sections agree on the sampled raster rows. The cross-section result does not measure along-road error. The blind review records ten uncertain cells and zero accepted labels pending a quantitative two-dimensional landmark and shift check. The per-cell evidence is under `outputs/review/sand_mapping_cross_corridor_followup/fresh_assessment/ahsa_salwa-s0020/blind_review.csv`.
+
+The Salwa Q3 writer advanced to 26 checksum-verified crops out of 33. The published partial raster still represents 14 scenes. Batha Q4 remains at 2/31. Batha s0254 reference acquisition resumed with the exact 2025-02-27 Sentinel scene. The reference export crosses dated footprint boundaries and needs per-cell verification.
+
 The Salwa s0020 WorldView-2 export is 1,600 × 900 pixels with a saved WGS84 extent and a matching image checksum. The 2024-08-28 provider polygon contains all ten nominal 10 m cells. This footprint check uses the nominal UTM grid. Registration and residual sensitivity still require the exact 2024-08-29 Sentinel crop.
 
 Reference-side landmarks for s0020 were identified before opening any classifier outputs. Approximate image coordinates from the upper-left are (233, 515) for the southwest paved access where it joins the main road, (251, 676) for the paved bend near the compound, and (1543, 335) for the northeast access near the road. The northeast greenhouse enclosure near (1326, 258) is a candidate independent check feature if it can be resolved in Sentinel. These are reference-side candidates only. Match distinct features on the exact crop before estimating a displacement or labeling cells.
