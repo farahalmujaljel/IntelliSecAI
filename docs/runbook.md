@@ -56,6 +56,8 @@ The current `weather-retrieve` command retrieves the bounded seven-cell 2024 Q1â
 
 ## Resume behavior
 
+`scripts/rank_paper_archive.py` also writes `archive_quarter_bundles.csv`. Each bundle groups exact missing-quarter sets by development or held-out road, target split, and supporting segment IDs. The counts assume all listed gaps are filled for those segments. A bounded one-segment run contributes only its selected segment. The queued Salwa s0001 2021Q4 job follows the Batha s0001 Q4â€“Q2 sequence at the shared writer boundary.
+
 After refreshing the paper audit, run `.venv/bin/python scripts/rank_paper_archive.py` to regenerate `outputs/paper_2027/archive_batch_priority.csv`. It ranks corridor-quarter jobs by how many distinct segments and exact three-quarter sequences they could unlock, grouped by target split. Counts assume a whole batch completes and issue-quarter weather is available. Scientific target approval is a separate gate.
 
 For the active paper queue, use `configs/paper_2027.json`. Check the writer lock and run `.venv/bin/python scripts/audit_salwa_q3_live.py` to count validated crop pairs. Use the source manifest and its GeoTIFF checksum to count scenes in the published composite. These counts can differ while the writer is active. After publication, rerun `paper-audit` and reconcile the expected scene inventory before reporting completion.
