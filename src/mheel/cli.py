@@ -270,6 +270,28 @@ def satellite_archive_batch(args: argparse.Namespace) -> int:
     return 0
 
 
+def satellite_cog_archive(args: argparse.Namespace) -> int:
+    from .cog_archive import build_cog_quarter
+    from .quarters import parse_quarter
+
+    config, root = _config(args)
+    corridors = [args.corridor] if args.corridor != "all" else [item["id"] for item in config["corridors"]]
+    if any(corridor not in {item["id"] for item in config["corridors"]} for corridor in corridors):
+        raise ValueError("unknown corridor")
+    quarters = args.quarters or [path.stem for path in sorted(
+        (root / config["paths"]["outputs"] / "satellite" / "archive_inventory" / corridors[0]).glob("????Q?.json"))]
+    failures = 0
+    for corridor in corridors:
+        for quarter in quarters:
+            parse_quarter(quarter)
+            summary = build_cog_quarter(config, root, corridor, quarter, workers=args.workers,
+                                        accept_other_processing=args.accept_other_processing)
+            failures += summary["scenes_failed"]
+            print(f"cog archive {corridor} {quarter}: {summary['complete']} complete, {summary['partial']} partial, "
+                  f"{summary['scenes_failed']}/{summary['scenes_catalogued']} scenes failed", flush=True)
+    return 0 if failures == 0 else 2
+
+
 def pilot_forecast(args: argparse.Namespace) -> int:
     from .pilot_forecast import run_pilot_forecast
 
@@ -302,6 +324,13 @@ def main(argv: list[str] | None = None) -> int:
     batch.add_argument("--checkpoint-only", action="store_true", help="stop after committing a new lossless crop")
     batch.add_argument("--share-scenes", action="store_true", help="retain each staged product through all selected buffer crops")
     batch.set_defaults(function=satellite_archive_batch)
+    cog = subparsers.add_parser("satellite-cog-archive", help="composites from public L2A COG buffer windows")
+    cog.add_argument("corridor", help="corridor id or 'all'")
+    cog.add_argument("quarters", nargs="*", help="e.g. 2021Q1; default every inventoried quarter")
+    cog.add_argument("--workers", type=int, default=8)
+    cog.add_argument("--accept-other-processing", action="store_true",
+                     help="use a different ESA processing of the same acquisition when the exact product is not public")
+    cog.set_defaults(function=satellite_cog_archive)
     pilot = subparsers.add_parser("pilot-forecast")
     pilot.add_argument("--full-only", action="store_true", help="require all catalogue scenes for both quarters")
     pilot.set_defaults(function=pilot_forecast)

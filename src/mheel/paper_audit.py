@@ -16,7 +16,7 @@ FIELDS = [
 
 def _coverage(root, outputs):
     found = {}
-    for folder in ("archive_review", "bounded_archive_review"):
+    for folder in ("cog_archive_review", "archive_review", "bounded_archive_review"):
         base = root / outputs / "satellite" / folder
         if not base.exists():
             continue

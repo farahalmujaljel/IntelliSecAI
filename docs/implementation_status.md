@@ -1,5 +1,32 @@
 # MHEEL implementation status
 
+## Public-COG composite checkpoint (14 December 2026, Batool's Mac)
+
+A new command, `mheel satellite-cog-archive`, builds the same quarterly composites as the bounded CDSE runner. It reads only the 200 m buffer windows of each catalogued L2A product from the public Earth Search COG mirror instead of downloading whole products, so it needs no credentials. It uses the same segment grid, SCL classes 4–7, BOA scaling and per-pixel median. On Salwa s0001 2021Q1 the result is bit-identical to the finalized CDSE composite: all 29 scenes, all 3,974 pixels and all three bands match exactly. Its measured rate is about 7–8 scenes per minute, roughly 7 hours for the 3,215 catalogued scenes of both roads.
+
+Each CDSE catalogue scene is matched to the exact ESA product (`s2:product_uri`). For 2022–2023, CDSE serves ESA's 2024 reprocessing (baseline 05.10), while the mirror holds only the original processing (05.09, or 03.01 before 25 January 2022) of the same acquisitions. With `--accept-other-processing` those originals are used and flagged per scene (`processing_match: other_processing`) and per segment-quarter (`processing_substitutions` in `coverage.csv`). The team chose this route on 14 December. A CDSE spot check of a few 2022/2023 scenes is still needed to measure the difference.
+
+| Implementation step | Change since the prior checkpoint | Evidence and next dependency |
+|---|---|---|
+| Quarterly composites | Salwa 2021Q1–Q4 complete from public COGs: 612/612 segment-quarters, 0 failed scenes. Salwa 2022Q1 needs a rerun (fix below). Salwa 2022Q2 is partly read. Batha not started. | `outputs/satellite/cog_archive_review/` and `_runs/`. Resume with the command below; saved windows are reused. |
+| Registered reference labels | No change. | Human review gate. |
+| Mapper validation and approval | No change. | Needs both reference classes. |
+| Minimum valid coverage | Every Salwa 2021 segment-quarter is 100% observed, so 50–95% cutoffs all keep 459/459 (Q1–Q3). | `outputs/review/target_validation_provisional/cog_repeatability/summary.json`. |
+| Approved quarterly percentages | 0. | Mapper and coverage decisions. |
+| Repeatability | Salwa 2021Q1–Q3, unapproved default rule: mean 98.1% sand; disjoint-half difference median 0.0 pp (p90 0.13 pp); quarter change median 0.0 pp (p90 0.43 pp); 18% of changes exceed the half-difference p90. The target is close to saturated. | `scripts/cog_target_qa.py`. Rerun after the archive completes. |
+| Real panel with frozen splits | 0 rows. | Needs `data/processed/weather_archive.csv` on the running machine plus the approvals. |
+
+Resume on any machine (no credentials; about 7 hours; reruns 2022Q1 automatically because its failed scenes have no saved window):
+
+```bash
+.venv/bin/mheel --config configs/paper_2027.json satellite-archive-inventory
+.venv/bin/mheel --config configs/paper_2027.json satellite-cog-archive all --workers 10 --accept-other-processing
+.venv/bin/python scripts/cog_target_qa.py
+.venv/bin/mheel --config configs/paper_2027.json paper-audit
+```
+
+Fixes made during the run: the legacy mirror stores harmonised DN (offset already subtracted, `earthsearch:boa_offset_applied`), and pre-04.00 originals have no offset. One January 2022 item points to requester-pays JP2 files and is treated as unavailable. Per-scene windows are kept under `data/interim/cog_archive/` (about 1 MB per scene) for the repeatability analysis.
+
 ## IEEE execution checkpoint
 
 The next Batha Q4 checkpoint verifies six crop pairs. The current writer retains the lock and advanced to the November 8 T39QTG product. Its staged file grew from roughly 9 MB to 58 MB during the check. The seven older failed products remain in the current ledger. Their recovery pass and predecessor handoffs have not started. See `outputs/satellite/bounded_archive_review/batha_haradh-s0001/2021Q4/scene_audit.json`.

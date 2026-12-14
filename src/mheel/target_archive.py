@@ -39,7 +39,10 @@ def build_targets(config, root, *, exploratory=False):
     satellite = output / "satellite"
     archive = satellite / "archive_review"
     sources = {}
+    # Public-COG composites come first so an equally complete CDSE composite of
+    # the same segment-quarter replaces them (equal ranks keep the later one).
     directories = [
+        *sorted((satellite / "cog_archive_review").glob("*-s????/????Q?")),
         satellite / "exploratory_q2", *sorted(archive.glob("*/*")),
         *sorted((satellite / "bounded_archive_review").glob("*/*")),
         satellite / "reference_review",
@@ -96,6 +99,12 @@ def build_targets(config, root, *, exploratory=False):
                 if scene.get("crop") and sha256(root / scene["crop"]) != scene["crop_sha256"]:
                     raise ValueError("lossless crop checksum mismatch")
                 for asset in scene["assets"].values():
+                    if asset.get("remote"):
+                        # Public COG windows are read in place; the ledger keeps the
+                        # URL and the mirror's file checksum instead of a local copy.
+                        if not str(asset["asset"]).startswith("https://"):
+                            raise ValueError("remote asset without an https source")
+                        continue
                     name = asset["asset"]
                     if asset.get("temporary_stage") and scene.get("crop") and not (root / name).exists():
                         continue
