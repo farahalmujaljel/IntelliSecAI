@@ -2,6 +2,16 @@
 
 ## IEEE execution checkpoint
 
+| Implementation step | Change since the prior checkpoint | Evidence and next dependency |
+|---|---|---|
+| Quarterly composites | Batha s0001 Q4 advanced to 5/31 crops. Three Salwa composites remain finalized. | Batha `scene_audit.json` and the Salwa `final_verification.json`. The seven interrupted products remain queued for recovery after the active pass. |
+| Registered reference labels | s0010 B08 recovered and its exact crop validated. The review records one technical non-sand label and nine uncertain cells. | s0010 `two_dimensional_fit.json`, `cell_shift_footprints.png`, and `final_blind_review.csv`. Orchard cell B03P01 is stable under the one-pixel stress test. Project review remains pending. |
+| Mapper validation and approval | No two-class scoring set yet. | s0010 final blind review plus the saved s0020, s0120, and Batha packets. Confirmed sand and Batha assessment evidence remain missing. |
+| Minimum valid coverage | No decision change. | `outputs/review/target_validation_provisional/coverage_sensitivity.csv`. Available complete pilot products cannot distinguish the candidate cutoffs. |
+| Approved quarterly percentages | Zero approved records. | `outputs/paper_2027/resume_status.json`. Mapper and coverage decisions remain pending. |
+| Repeatability | Existing Salwa Q1–Q3 diagnostics preserved. | `outputs/review/target_validation_provisional/complete_quarter_repeats.json`. Batha requires its completed lag, issue, and target quarters. |
+| Real panel with frozen splits | Audit refreshed, with zero train, validation, or test rows in either fold. | `outputs/paper_2027/segment_quarter_audit.csv` and `archive_quarter_bundles.csv`. The real manifest and experiment await approved consecutive observations. |
+
 Batha Q4 recovery reconciliation: four crop pairs verify. The current ledger records six failed B04 transfers and one failed B08 transfer, each with three interrupted body attempts and no recorded HTTP error status. The October 14 T39QTG B08 failure retains a 119,547,124-byte B04 asset. Partial byte counts for the failed attempts were discarded by the original downloader. The current November 3 transfer is progressing under its lock. The recovery run is queued after the existing archive jobs release their writer boundary. The downloader now records per-attempt byte counts, expected content length, HTTP status where available, and exception type for future interrupted bodies. Existing range probes do not establish safe same-object resume, so recovery uses verified complete assets and the existing bounded full-object retry.
 
 Salwa s0010 retains its 112,934,938-byte B04 asset. The B08 recovery is in progress. Its blind review awaits a validated crop. The archived candidate provenance and original labels remain the review inputs.

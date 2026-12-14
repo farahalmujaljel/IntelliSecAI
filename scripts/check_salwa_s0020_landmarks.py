@@ -36,17 +36,20 @@ SHIFT_INTERPRETATION = {
 }
 
 
-def main():
-    overlay = PACKET / "alignment_overlay.png"
-    summary = json.loads((PACKET / "alignment_summary.json").read_text())
-    provenance = json.loads((PACKET / "provenance.json").read_text())
-    crop = next(Path("outputs/satellite/bounded_archive_review/ahsa_salwa-s0020/2024Q3/crops").glob("*.json"))
+def main(packet=PACKET, picks=PICKS, panels=((15, 808), 223, 770, 351),
+         check=None, interpretation=SHIFT_INTERPRETATION, stable_cell="B05P02"):
+    left_edges, top_edge, panel_width, panel_height = panels
+    overlay = packet / "alignment_overlay.png"
+    summary = json.loads((packet / "alignment_summary.json").read_text())
+    provenance = json.loads((packet / "provenance.json").read_text())
+    crop = next((Path("outputs/satellite/bounded_archive_review") / provenance["site"] /
+                 ("2025Q3" if provenance["site"] == "ahsa_salwa-s0010" else "2024Q3") / "crops").glob("*.json"))
     height, width = json.loads(crop.read_text())["settings"]["shape"]
     grid = Affine(*summary["sentinel_grid_transform"][:6])
     rows = []
-    for name, ref, sat in PICKS:
-        coordinates = [grid * ((x - left) * width / 770, (y - 223) * height / 351)
-                       for (x, y), left in zip((ref, sat), (15, 808), strict=True)]
+    for name, ref, sat in picks + ([check] if check else []):
+        coordinates = [grid * ((x - left) * width / panel_width, (y - top_edge) * height / panel_height)
+                       for (x, y), left in zip((ref, sat), left_edges, strict=True)]
         (rx, ry), (sx, sy) = coordinates
         rows.append(dict(landmark=name, reference_x_px=ref[0], reference_y_px=ref[1],
                          sentinel_x_px=sat[0], sentinel_y_px=sat[1],
@@ -54,25 +57,28 @@ def main():
                          sentinel_easting_m=sx, sentinel_northing_m=sy,
                          delta_east_m=sx-rx, delta_north_m=sy-ry))
     offsets = np.array([(r["delta_east_m"], r["delta_north_m"]) for r in rows])
-    translation = offsets.mean(axis=0)
+    fit_offsets = offsets[:len(picks)]
+    translation = fit_offsets.mean(axis=0)
     for row, residual in zip(rows, np.linalg.norm(offsets-translation, axis=1), strict=True):
-        row["fit_residual_m"] = float(residual)
-    write_csv(PACKET / "two_dimensional_landmarks.csv", rows, list(rows[0]))
-    write_json(PACKET / "two_dimensional_fit.json", {
+        row["residual_m"] = float(residual)
+        row["role"] = "check" if check and row["landmark"] == check[0] else "fit"
+    write_csv(packet / "two_dimensional_landmarks.csv", rows, list(rows[0]))
+    write_json(packet / "two_dimensional_fit.json", {
         "source_overlay_sha256": sha256(overlay),
         "reference_to_sentinel_utm_translation_m": translation.tolist(),
-        "fit_rmse_m": float(np.sqrt(np.mean(np.sum((offsets-translation)**2, axis=1)))),
-        "independent_check_landmarks": 0,
+        "fit_rmse_m": float(np.sqrt(np.mean(np.sum((fit_offsets-translation)**2, axis=1)))),
+        "independent_check_landmarks": int(check is not None),
+        "check_residual_m": rows[-1]["residual_m"] if check else None,
         "limitation": "Approximate picks from two feature groups on 10 m panels. Fit residual is not independent accuracy.",
     })
     fig, ax = plt.subplots(figsize=(16, 5))
     ax.imshow(Image.open(overlay))
-    for number, (_, ref, sat) in enumerate(PICKS, 1):
+    for number, (_, ref, sat) in enumerate(picks + ([check] if check else []), 1):
         for point in (ref, sat):
             ax.scatter(*point, facecolors="none", edgecolors="cyan", s=65)
             ax.annotate(str(number), point, color="cyan", xytext=(6, 6), textcoords="offset points")
     ax.axis("off")
-    fig.savefig(PACKET / "two_dimensional_tie_points.png", bbox_inches="tight")
+    fig.savefig(packet / "two_dimensional_tie_points.png", bbox_inches="tight")
     plt.close(fig)
 
     to_wgs = Transformer.from_crs(32639, 4326, always_xy=True)
@@ -85,8 +91,8 @@ def main():
             polygon = polygon.symmetric_difference(Polygon(ring).buffer(0))
         footprints.append(polygon)
     footprint = unary_union(footprints)
-    reviewed = read_csv(PACKET / "blind_review.csv")
-    image = np.asarray(Image.open(PACKET / "reference_imagery.jpg"))
+    reviewed = read_csv(packet / "blind_review.csv")
+    image = np.asarray(Image.open(packet / "reference_imagery.jpg"))
     image_transform = ~Affine(*summary["reference_export_transform"][:6])
     fig, axes = plt.subplots(2, 5, figsize=(17, 7))
     for row, axis in zip(reviewed, axes.flat, strict=True):
@@ -111,14 +117,14 @@ def main():
         axis.axis("off")
         suffix = row["sample_id"].rsplit("-", 1)[-1]
         row.update(stress_test_axis_offset_m=10, shifted_full_cells_inside_dated_footprint=footprint.covers(shifted),
-                   shift_visual_evidence=SHIFT_INTERPRETATION[suffix],
-                   class_stability="non_sand_at_nine_test_positions" if suffix == "B05P02" else "mixed_or_unclear",
+                   shift_visual_evidence=interpretation[suffix],
+                   class_stability="non_sand_at_nine_test_positions" if suffix == stable_cell else "mixed_or_unclear",
                    revised_label=row["reference_label"])
-    fig.suptitle("Salwa s0020 | WV02 2024-08-28 | fitted 10 m cell (red), ±10 m test shifts (cyan)")
+    fig.suptitle(f"{provenance['site']} | {provenance['reference_point_date']} | fitted cell (red), ±10 m test shifts (cyan)")
     fig.tight_layout()
-    fig.savefig(PACKET / "cell_shift_footprints.png", dpi=160)
+    fig.savefig(packet / "cell_shift_footprints.png", dpi=160)
     plt.close(fig)
-    write_csv(PACKET / "cell_shift_review.csv", reviewed, list(reviewed[0]))
+    write_csv(packet / "cell_shift_review.csv", reviewed, list(reviewed[0]))
 
 
 if __name__ == "__main__":
