@@ -2,6 +2,10 @@
 
 ## IEEE execution checkpoint
 
+The next Batha Q4 checkpoint verifies six crop pairs. The current writer retains the lock and advanced to the November 8 T39QTG product. Its staged file grew from roughly 9 MB to 58 MB during the check. The seven older failed products remain in the current ledger. Their recovery pass and predecessor handoffs have not started. See `outputs/satellite/bounded_archive_review/batha_haradh-s0001/2021Q4/scene_audit.json`.
+
+The [s0010 project review packet](s0010_reference_review.md) preserves the one technical non-sand label and nine uncertain cells. Six more unused sites were screened and five have reference dates within two days of a Sentinel match. Batha s0059's full reference export shows dune interiors on the north side, a straight highway, and faint tracks. The export lacks a distinctive fixed feature suitable for an along-road tie. The Sentinel transfer was deferred and the site remains a sand lead. See `outputs/review/sand_mapping_cross_corridor_followup/sand_front_screen/reference_screen.json`. Mapper approval, coverage approval, approved percentages, repeatability support beyond Salwa, and real fold eligibility are unchanged from the seven-step ledger below.
+
 | Implementation step | Change since the prior checkpoint | Evidence and next dependency |
 |---|---|---|
 | Quarterly composites | Batha s0001 Q4 advanced to 5/31 crops. Three Salwa composites remain finalized. | Batha `scene_audit.json` and the Salwa `final_verification.json`. The seven interrupted products remain queued for recovery after the active pass. |

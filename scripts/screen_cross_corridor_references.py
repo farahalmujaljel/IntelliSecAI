@@ -28,6 +28,7 @@ def main():
     parser.add_argument("--paper-assessment", action="store_true")
     parser.add_argument("--batha-landmarks", action="store_true")
     parser.add_argument("--targeted-two-class", action="store_true")
+    parser.add_argument("--sand-fronts", action="store_true")
     args = parser.parse_args()
     # Fixed chainage samples away from the previously reviewed sites.
     sites = ({site: "reserved_evaluation_candidate" for site in (
@@ -47,6 +48,12 @@ def main():
             "targeted_two_class_screen_candidate",
         )
         out = OUT / "targeted_two_class_screen"
+    if args.sand_fronts:
+        # Screen near candidate dune fields and toward developed endpoints for fixed features.
+        sites = dict.fromkeys(("ahsa_salwa-s0045", "ahsa_salwa-s0073", "ahsa_salwa-s0140",
+                               "batha_haradh-s0059", "batha_haradh-s0248", "batha_haradh-s0252"),
+                              "sand_and_landmark_screen_candidate")
+        out = OUT / "sand_front_screen"
     out.mkdir(parents=True, exist_ok=True)
     buffers = gpd.read_file("data/processed/geometry.gpkg", layer="buffers_200m").set_index("segment_id")
     assert len(buffers) == buffers.index.nunique() == 789
