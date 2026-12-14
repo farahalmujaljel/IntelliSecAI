@@ -231,6 +231,8 @@ def build_satellite_review(config, root, limit=None, quick_q2=False, archive_bat
             audit.update(status="failed", error_type=type(exc).__name__, request_stage=request_stage,
                          http_status=status or (int(status_match[1]) if status_match else None),
                          error_message=safe_message)
+            if hasattr(exc, "download_attempts"):
+                audit["download_attempts"] = exc.download_attempts
         audit_name = "crop_attempt_audit.json" if archive_batch and archive_batch.get("checkpoint_only") else "scene_audit.json"
         write_json(review / audit_name, audits)
 

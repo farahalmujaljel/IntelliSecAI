@@ -2,6 +2,10 @@
 
 ## IEEE execution checkpoint
 
+Batha Q4 recovery reconciliation: four crop pairs verify. The current ledger records six failed B04 transfers and one failed B08 transfer, each with three interrupted body attempts and no recorded HTTP error status. The October 14 T39QTG B08 failure retains a 119,547,124-byte B04 asset. Partial byte counts for the failed attempts were discarded by the original downloader. The current November 3 transfer is progressing under its lock. The recovery run is queued after the existing archive jobs release their writer boundary. The downloader now records per-attempt byte counts, expected content length, HTTP status where available, and exception type for future interrupted bodies. Existing range probes do not establish safe same-object resume, so recovery uses verified complete assets and the existing bounded full-object retry.
+
+Salwa s0010 retains its 112,934,938-byte B04 asset. The B08 recovery is in progress. Its blind review awaits a validated crop. The archived candidate provenance and original labels remain the review inputs.
+
 Salwa s0001 2021Q3 is finalized. The verifier reconciled all 33 catalogue IDs, checksummed crop pairs, published sources, and 3,974 valid raster pixels. See `outputs/satellite/bounded_archive_review/ahsa_salwa-s0001/2021Q3/final_verification.json`. The follow-on recomputed Q2 to Q3 as +0.201 pp on all 3,974 common buffer pixels. Disjoint halves differed by +0.050 pp in Q2 and +0.025 pp in Q3. These provisional mapper diagnostics remain in `outputs/review/target_validation_provisional/complete_quarter_repeats.json`. Batha s0001 Q4 resumed from 2/31 and reached the October 9 asset transfer.
 
 ### Fresh reference checkpoint

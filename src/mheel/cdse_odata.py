@@ -117,20 +117,32 @@ class OData:
         return {"http_status": 206, "bytes_received": 1024, "jp2_signature": True}
 
     def download(self, url, target: Path, *, max_bytes=None):
+        failures = []
         for attempt in range(3):
             try:
                 return self._download_once(url, target, max_bytes=max_bytes)
-            except (requests.exceptions.ChunkedEncodingError, requests.ConnectionError, requests.Timeout):
+            except (requests.exceptions.ChunkedEncodingError, requests.ConnectionError, requests.Timeout) as exc:
+                failures.append({
+                    "exception_type": type(exc).__name__,
+                    "bytes_received": getattr(exc, "bytes_received", None),
+                    "content_length": getattr(exc, "content_length", None),
+                    "http_status": getattr(exc, "asset_http_status", None),
+                })
                 if attempt == 2:
-                    raise ODataError("asset body interrupted after three attempts") from None
+                    error = ODataError("asset body interrupted after three attempts")
+                    error.download_attempts = failures
+                    raise error from None
                 sleep(2 ** attempt)
 
     def _download_once(self, url, target: Path, *, max_bytes=None):
         target.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as handle:
             temporary = Path(handle.name)
+        expected = None
+        status = None
         try:
             with self.open(url) as response, temporary.open("wb") as handle:
+                status = response.status_code
                 expected = response.headers.get("Content-Length")
                 if max_bytes is not None and expected is not None and int(expected) > max_bytes:
                     raise ODataError("native asset exceeds staging budget")
@@ -147,5 +159,10 @@ class OData:
                     if handle.read(len(JP2)) != JP2:
                         raise ODataError("invalid JP2 signature")
             temporary.replace(target)
+        except (requests.exceptions.ChunkedEncodingError, requests.ConnectionError, requests.Timeout) as exc:
+            exc.bytes_received = temporary.stat().st_size
+            exc.content_length = int(expected) if expected is not None else None
+            exc.asset_http_status = status
+            raise
         finally:
             temporary.unlink(missing_ok=True)
