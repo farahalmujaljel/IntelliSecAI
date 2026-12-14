@@ -21,7 +21,10 @@ def build_reports(predictions_path: Path, output: Path, large_change_threshold: 
         for corridor, corridor_group in group.groupby("corridor_id"):
             metrics.append({"model": model, "corridor_id": corridor, **regression_metrics(corridor_group.observed, corridor_group.prediction)})
     output.mkdir(parents=True, exist_ok=True)
-    write_csv(output / "metrics.csv", metrics, ["model", "corridor_id", "n", "mae_pp", "rmse_pp", "r2"])
+    metric_fields = ["model", "corridor_id", "n", "mae_pp", "rmse_pp", "r2"]
+    write_csv(output / "metrics.csv", metrics, metric_fields)
+    matched_metrics, matched_rows = matched_subset_metrics(frame)
+    write_csv(output / "matched_metrics.csv", matched_metrics, metric_fields)
     pivot = frame.pivot_table(index=["fold", "corridor_id", "segment_id", "issue_quarter", "target_quarter", "observed"], columns="model", values="prediction").reset_index()
     if {"xgboost_sand_season", "xgboost_weather"}.issubset(pivot.columns):
         pivot["abs_error_no_weather"] = (pivot.xgboost_sand_season - pivot.observed).abs()
@@ -39,7 +42,8 @@ def build_reports(predictions_path: Path, output: Path, large_change_threshold: 
             values = group.groupby("model").absolute_error.mean()
             ablation["by_corridor_weather_minus_no_weather_mae_pp"][corridor] = float(values["xgboost_weather"] - values["xgboost_sand_season"])
     large = frame[frame.observed_change_pp.abs() >= large_change_threshold]
-    summary = {"synthetic": synthetic, "pooling": "Each eligible test row receives equal weight.", "large_change_threshold_pp": large_change_threshold, "large_change_prediction_rows": len(large), "metrics_rows": len(metrics), "high_error_rows": len(errors), "weather_ablation": ablation}
+    summary = {"synthetic": synthetic, "pooling": "Each eligible test row receives equal weight.", "large_change_threshold_pp": large_change_threshold, "large_change_prediction_rows": len(large), "metrics_rows": len(metrics), "high_error_rows": len(errors), "weather_ablation": ablation,
+               "matched_subset": {"rule": "test rows with a prediction from every model, seasonal naive included", "rows": matched_rows}}
     write_json(output / "report.json", summary)
     _figure(frame, output / "absolute_error_by_model.png", synthetic)
     header = "| model | corridor | n | MAE pp | RMSE pp | R² |\n|---|---|---:|---:|---:|---:|\n"
@@ -50,6 +54,27 @@ def build_reports(predictions_path: Path, output: Path, large_change_threshold: 
     body = "".join(lines)
     atomic_text(output / "metrics_table.md", header + body)
     return summary
+
+
+PREDICTION_KEYS = ["fold", "corridor_id", "segment_id", "issue_quarter", "target_quarter"]
+
+
+def matched_subset_metrics(frame: pd.DataFrame) -> tuple[list[dict[str, Any]], int]:
+    """Score every model on the same rows: those that every model predicted.
+
+    Seasonal naive only exists where the same quarter one year earlier was
+    observed by the issue cutoff, so its own-row metrics are not comparable.
+    """
+    models = set(frame.model)
+    counts = frame.groupby(PREDICTION_KEYS).model.nunique()
+    keys = counts[counts == len(models)].index
+    matched = frame.set_index(PREDICTION_KEYS).loc[keys].reset_index() if len(keys) else frame.iloc[0:0]
+    rows: list[dict[str, Any]] = []
+    for model, group in matched.groupby("model"):
+        rows.append({"model": model, "corridor_id": "POOLED_ROWS", **regression_metrics(group.observed, group.prediction)})
+        for corridor, corridor_group in group.groupby("corridor_id"):
+            rows.append({"model": model, "corridor_id": corridor, **regression_metrics(corridor_group.observed, corridor_group.prediction)})
+    return rows, len(keys)
 
 
 def _figure(frame: pd.DataFrame, path: Path, synthetic: bool) -> None:

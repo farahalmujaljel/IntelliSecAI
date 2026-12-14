@@ -15,6 +15,7 @@ def main():
     parser.add_argument("results", type=Path)
     parser.add_argument("panel", type=Path)
     parser.add_argument("split", type=Path)
+    parser.add_argument("--reporting", type=Path, help="metrics folder; default RESULTS/reporting")
     args = parser.parse_args()
     manifest = json.loads((args.results / "frozen_run_manifest.json").read_text())
     assert sha256(args.panel) == manifest["panel_sha256"]
@@ -51,7 +52,44 @@ def main():
         direct = np.clip(bundle["pipeline"].predict(data[bundle["columns"]]), 0, 100)
         assert np.allclose(direct, data.prediction, atol=1e-6, rtol=0)
         checked += len(data)
-    print(f"{len(predictions)} unique prediction rows verified, {checked} reproduced from fitted models")
+    reporting = args.reporting or args.results / "reporting"
+    recomputed = _check_metrics(predictions, reporting)
+    print(f"{len(predictions)} unique prediction rows verified, {checked} reproduced from fitted models, "
+          f"{recomputed} metric rows recomputed from saved predictions")
+
+
+def _check_metrics(predictions: pd.DataFrame, reporting: Path) -> int:
+    """Recompute saved metrics from predictions.csv; every saved row must match."""
+    from mheel.metrics import regression_metrics
+    from mheel.reporting import matched_subset_metrics
+
+    def rows(frame):
+        out = []
+        for model, group in frame.groupby("model"):
+            out.append({"model": model, "corridor_id": "POOLED_ROWS", **regression_metrics(group.observed, group.prediction)})
+            for corridor, sub in group.groupby("corridor_id"):
+                out.append({"model": model, "corridor_id": corridor, **regression_metrics(sub.observed, sub.prediction)})
+        return out
+
+    expected = {"metrics.csv": rows(predictions), "matched_metrics.csv": matched_subset_metrics(predictions)[0]}
+    checked = 0
+    for name, recomputed in expected.items():
+        path = reporting / name
+        assert path.is_file(), f"missing saved metrics {path}"
+        saved = pd.read_csv(path)
+        assert len(saved) == len(recomputed), f"{name}: {len(saved)} saved rows, {len(recomputed)} recomputed"
+        for row in recomputed:
+            match = saved[(saved.model == row["model"]) & (saved.corridor_id == row["corridor_id"])]
+            assert len(match) == 1, f"{name}: missing {row['model']} {row['corridor_id']}"
+            assert int(match.n.iloc[0]) == row["n"]
+            for column in ("mae_pp", "rmse_pp", "r2"):
+                value = match[column].iloc[0]
+                if row[column] is None:
+                    assert pd.isna(value), f"{name}: {column} should be empty"
+                else:
+                    assert np.isclose(value, row[column], atol=1e-9), f"{name}: {column} differs"
+            checked += 1
+    return checked
 
 
 if __name__ == "__main__":
