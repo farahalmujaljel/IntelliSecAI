@@ -1,8 +1,8 @@
 # MHEEL IntelliSecAI 2027 — Repository Audit and Scientific Validation
 
-**Audit snapshot:** 2026-12-15T01:04:29+03:00  
-**Branch/commit:** `main` / `b249c3cbab4fda7cdcfba295da59a10173a17108`  
-**Latest commit date:** 2026-12-14T17:12:30+03:00  
+**Audit snapshot:** 2026-12-15T09:07:16+03:00
+**Branch/commit:** `main` / `2285577f105e2870795c0c18dfa517fb0478bec0`
+**Latest commit date:** 2026-12-15T08:47:11+03:00
 **Verdict: NOT READY — insufficient data or scientific validation.**
 
 > Scope is strictly Al-Ahsa–Salwa and Al-Batha–Haradh, 2021Q1–2025Q4. The response variable is sand-cover percentage inside 200 m road-segment buffers; it is not verified sand accumulation on pavement.
@@ -13,9 +13,9 @@ Geometry is reproducible and all 414 scoped segments are valid. ERA5-Land suppli
 
 ## 1. Repository and execution state
 
-The local `HEAD` equals remote `origin/HEAD` (`b249c3cbab4fda7cdcfba295da59a10173a17108`). The working tree was not clean: `M scripts/cog_target_qa.py`, ` M src/mheel/cog_archive.py`, `?? docs/paper_readiness_audit_latest.md`, `?? scripts/generate_paper_readiness_audit.py`. These pre-existing edits were preserved.
+The local `HEAD` equals remote `origin/HEAD` (`2285577f105e2870795c0c18dfa517fb0478bec0`). The working tree was not clean: `M docs/implementation_status.md`, ` M docs/paper_readiness_audit_latest.md`. These pre-existing edits were preserved.
 
-Active processing jobs at snapshot: 1. A `satellite-cog-archive all --workers 10 --accept-other-processing` process was running; its outputs were not interrupted.
+Active processing jobs at snapshot: 2. A `satellite-cog-archive all --workers 10 --accept-other-processing` process was running; its outputs were not interrupted.
 
 Evidence: `configs/paper_2027.json`, `src/mheel/cog_archive.py`, `outputs/satellite/cog_archive_review/`, `data/interim/cog_archive/`, and Git metadata.
 
@@ -29,7 +29,7 @@ Implemented ≠ executed ≠ validated: panel construction, leakage-safe splits,
 | Road segments | 153 | 261 | 414 |
 | Expected segment-quarters | 3,060 | 5,220 | 8,280 |
 | Unique catalogued acquisitions | 1,570 | 1,645 | 3,215 |
-| Completed composites | 890 | 1 | 891 |
+| Completed composites | 1,129 | 1 | 1,130 |
 | Validated weather records | 3,040 | 5,220 | 8,260 |
 | Development labels | 9 | 9 | 18 |
 | Independently approved validation labels | 0 | 0 | 0 |
@@ -61,8 +61,8 @@ A `complete` composite means all catalogued scene windows for that segment-quart
 | 2021Q4 | 77 | 153/0/0 | 84 | 1/0/260 | 152/261 | 0 |
 | 2022Q1 | 74 | 125/28/0 | 78 | 0/0/261 | 152/261 | 0 |
 | 2022Q2 | 72 | 153/0/0 | 82 | 0/0/261 | 152/261 | 0 |
-| 2022Q3 | 71 | 0/0/153 | 80 | 0/0/261 | 152/261 | 0 |
-| 2022Q4 | 74 | 0/0/153 | 80 | 0/0/261 | 152/261 | 0 |
+| 2022Q3 | 71 | 114/39/0 | 80 | 0/0/261 | 152/261 | 0 |
+| 2022Q4 | 74 | 125/28/0 | 80 | 0/0/261 | 152/261 | 0 |
 | 2023Q1 | 52 | 0/0/153 | 55 | 0/0/261 | 152/261 | 0 |
 | 2023Q2 | 66 | 0/0/153 | 65 | 0/0/261 | 152/261 | 0 |
 | 2023Q3 | 82 | 0/0/153 | 86 | 0/0/261 | 152/261 | 0 |
@@ -103,8 +103,8 @@ For every target quarter from 2021Q2 through 2025Q4, the expected count is 414 p
 | 2021Q3 → 2021Q4 | 414 | 154 | 0/0 | 413 | 0 | 414 |
 | 2021Q4 → 2022Q1 | 414 | 125 | 0/0 | 413 | 0 | 414 |
 | 2022Q1 → 2022Q2 | 414 | 153 | 0/0 | 413 | 0 | 414 |
-| 2022Q2 → 2022Q3 | 414 | 0 | 0/0 | 413 | 0 | 414 |
-| 2022Q3 → 2022Q4 | 414 | 0 | 0/0 | 413 | 0 | 414 |
+| 2022Q2 → 2022Q3 | 414 | 114 | 0/0 | 413 | 0 | 414 |
+| 2022Q3 → 2022Q4 | 414 | 125 | 0/0 | 413 | 0 | 414 |
 | 2022Q4 → 2023Q1 | 414 | 0 | 0/0 | 413 | 0 | 414 |
 | 2023Q1 → 2023Q2 | 414 | 0 | 0/0 | 413 | 0 | 414 |
 | 2023Q2 → 2023Q3 | 414 | 0 | 0/0 | 413 | 0 | 414 |
@@ -151,7 +151,7 @@ Persistence, seasonal-naïve, linear regression and XGBoost variants are impleme
 | Analysis buffer | 200 m each side, flat caps | `src/mheel/geometry.py` | Code inspection | Verified |
 | Expected segment-quarters | 8,280 | config + geometry | 414 × 20 | Verified theoretical |
 | Potential forecast transitions | 7,866 | config + geometry | 414 × 19 | Verified theoretical only |
-| Completed composites at snapshot | 891 | `outputs/satellite/*archive_review/` | De-duplicated segment-quarter coverage ledgers | Executed, not target-approved |
+| Completed composites at snapshot | 1130 | `outputs/satellite/*archive_review/` | De-duplicated segment-quarter coverage ledgers | Executed, not target-approved |
 | Weather segment-quarters | 8,260 | `data/processed/weather_archive.csv` | Unique segment/issue-quarter count | Validated |
 | Salwa s0151 weather | 0/20 | weather archive + missing report | Exact ID count | Unresolved |
 | Development labels | 12 sand, 6 non-sand | review packets/status artifacts | Label ledger count | Development only |

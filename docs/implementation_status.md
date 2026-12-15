@@ -9,14 +9,15 @@ S3 route intermittently returned opaque `Read failed` errors under multirange
 requests. Salwa 2021Q1–Q4 are now complete (612/612 segment-quarters, with no
 failed scenes). Salwa 2022Q1 currently has 125 complete and 28 partial
 segment-quarters (one persistent failed scene); 2022Q2 is complete (153/153);
-2022Q3 has 114 complete and 39 partial (two failed scenes); and 2022Q4 is in
-progress. All successful scene shards are checksum-verified and reused on
-resume. Batha processing has not started. The latest successful four-quarter
-diagnostic QA covers 612 Salwa segment-quarters: 460 are exactly 100% sand and
-547 are at least 95% under the unapproved provisional rule; median disjoint-half
-noise is 0.0 percentage points (p90 0.15), while median quarter change is 0.0
-points (p90 0.71). These saturation diagnostics reinforce that the mapper is
-not ready for approval.
+2022Q3 has 114 complete and 39 partial (two failed scenes); and 2022Q4 has 125
+complete and 28 partial (one failed scene). Salwa 2023Q1 has begun. All
+successful scene shards are checksum-verified and reused on resume. Batha
+processing has not started. The latest QA covers 1,224 Salwa segment-quarters:
+923 are exactly 100% sand and 1,094 are at least 95% under the unapproved
+provisional rule; median disjoint-half noise is 0.0 percentage points (p90
+0.175), while median quarter change is 0.0 points (p90 0.760). All 2022
+quarters currently rely on flagged processing substitutions. These saturation
+diagnostics reinforce that the mapper is not ready for approval.
 
 ## Public-COG composite checkpoint (14 December 2026, Batool's Mac)
 
