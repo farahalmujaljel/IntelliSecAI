@@ -40,12 +40,17 @@ def sand_percent(stacks, masks, inside, rule):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="configs/paper_2027.json")
+    parser.add_argument("--rule-json", help="candidate rule parameters (overrides the configured rule)")
+    parser.add_argument("--name", default="cog_repeatability", help="output folder name")
+    parser.add_argument("--quarters", nargs="*", help="limit to these quarters")
     args = parser.parse_args()
     root = Path.cwd()
     config, _ = load_config(root / args.config)
-    rule = config["target"].get("rule_parameters") or {}
+    rule = json.loads(args.rule_json) if args.rule_json else (config["target"].get("rule_parameters") or {})
     buffers = gpd.read_file(root / "data/processed/geometry.gpkg", layer="buffers_200m").set_index("segment_id")
     runs = sorted((root / "outputs/satellite/cog_archive_review/_runs").glob("*/*.json"))
+    if args.quarters:
+        runs = [run for run in runs if run.stem in args.quarters]
     rows = []
     for run_path in runs:
         run = json.loads(run_path.read_text())
@@ -85,7 +90,7 @@ def main():
                            half_abs_diff_pp=None if half_a is None or half_b is None else abs(half_a - half_b))
             rows.append(row)
     frame = pd.DataFrame(rows)
-    output = root / "outputs/review/target_validation_provisional/cog_repeatability"
+    output = root / "outputs/review/target_validation_provisional" / args.name
     output.mkdir(parents=True, exist_ok=True)
     write_csv(output / "segment_quarter_repeatability.csv", frame.to_dict("records"), list(frame.columns))
     lookup = frame.set_index(["segment_id", "quarter"]).sand_percent.to_dict()
@@ -93,7 +98,8 @@ def main():
         None if lookup.get((row.segment_id, next_quarter(row.quarter))) is None or row.sand_percent is None
         else abs(lookup[(row.segment_id, next_quarter(row.quarter))] - row.sand_percent)
         for row in frame.itertuples()]
-    summary = {"rule": "configured provisional rule (unapproved)", "rule_parameters": rule,
+    summary = {"rule": "candidate rule (unapproved)" if args.rule_json else "configured provisional rule (unapproved)",
+               "rule_parameters": rule, "quarters": sorted({run.stem for run in runs}),
                "segment_quarters": len(frame), "by_corridor": {}}
     for corridor, group in frame.groupby("corridor_id"):
         noise = group.half_abs_diff_pp.dropna()
