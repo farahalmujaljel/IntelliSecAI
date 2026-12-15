@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from .io import atomic_text, write_csv, write_json
@@ -25,6 +26,8 @@ def build_reports(predictions_path: Path, output: Path, large_change_threshold: 
     write_csv(output / "metrics.csv", metrics, metric_fields)
     matched_metrics, matched_rows = matched_subset_metrics(frame)
     write_csv(output / "matched_metrics.csv", matched_metrics, metric_fields)
+    skill = temporal_skill_metrics(frame, large_change_threshold)
+    write_csv(output / "temporal_skill.csv", skill, TEMPORAL_SKILL_FIELDS)
     pivot = frame.pivot_table(index=["fold", "corridor_id", "segment_id", "issue_quarter", "target_quarter", "observed"], columns="model", values="prediction").reset_index()
     if {"xgboost_sand_season", "xgboost_weather"}.issubset(pivot.columns):
         pivot["abs_error_no_weather"] = (pivot.xgboost_sand_season - pivot.observed).abs()
@@ -57,6 +60,53 @@ def build_reports(predictions_path: Path, output: Path, large_change_threshold: 
 
 
 PREDICTION_KEYS = ["fold", "corridor_id", "segment_id", "issue_quarter", "target_quarter"]
+TEMPORAL_SKILL_FIELDS = ["model", "group", "n", "mae_pp", "persistence_mae_pp", "mae_skill_vs_persistence",
+                         "change_r2", "within_segment_r2", "large_change_n", "large_change_direction_accuracy"]
+
+
+def temporal_skill_metrics(frame: pd.DataFrame, large_change_threshold: float) -> list[dict[str, Any]]:
+    """Skill at forecasting change, on rows every model predicted.
+
+    Level metrics are dominated by persistent differences between segments, so
+    a model can reach a high R-squared while forecasting no change at all.
+    These measures remove that: skill relative to persistence, R-squared of the
+    predicted change (prediction - issue value) against the observed change,
+    R-squared after removing each segment's mean observed value, and the share
+    of large observed changes whose sign is forecast correctly. Rows are
+    grouped pooled and by target calendar quarter (season).
+    """
+    common = frame.groupby(PREDICTION_KEYS).model.nunique()
+    full = common[common == frame.model.nunique()].index
+    data = frame.set_index(PREDICTION_KEYS).loc[full].reset_index()
+    if data.empty or "persistence" not in set(data.model):
+        return []
+    data["season"] = "Q" + data.target_quarter.str[-1]
+    persistence = data[data.model == "persistence"].set_index(PREDICTION_KEYS).absolute_error
+    out = []
+    for (model, group), rows in [((m, "POOLED_ROWS"), g) for m, g in data.groupby("model")] + \
+            [((m, s), g) for (m, s), g in data.groupby(["model", "season"])]:
+        obs_change = rows.observed - rows.sand_percent
+        pred_change = rows.prediction - rows.sand_percent
+        seg_mean = rows.groupby(["corridor_id", "segment_id"])["observed"].transform("mean")
+        mae = float(rows.absolute_error.mean())
+        p_mae = float(persistence.loc[rows.set_index(PREDICTION_KEYS).index].mean())
+        large = rows[obs_change.abs() >= large_change_threshold]
+        lchange = (large.observed - large.sand_percent)
+        out.append({"model": model, "group": group, "n": len(rows), "mae_pp": mae, "persistence_mae_pp": p_mae,
+                    "mae_skill_vs_persistence": (1 - mae / p_mae) if p_mae else None,
+                    "change_r2": _r2(obs_change, pred_change),
+                    "within_segment_r2": _r2(rows.observed - seg_mean, rows.prediction - seg_mean),
+                    "large_change_n": len(large),
+                    "large_change_direction_accuracy": float((np.sign(large.prediction - large.sand_percent)
+                                                              == np.sign(lchange)).mean()) if len(large) else None})
+    return out
+
+
+def _r2(observed: pd.Series, predicted: pd.Series) -> float | None:
+    total = float(((observed - observed.mean()) ** 2).sum())
+    if len(observed) < 2 or total == 0:
+        return None
+    return 1 - float(((observed - predicted) ** 2).sum()) / total
 
 
 def matched_subset_metrics(frame: pd.DataFrame) -> tuple[list[dict[str, Any]], int]:

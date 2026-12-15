@@ -40,6 +40,25 @@ The unlabeled stratified review packet is in
 `outputs/review/target_validation_provisional/annotation_ready/`; substitution
 provenance is in
 `outputs/review/target_validation_provisional/cog_processing_substitution_audit.csv`.
+## Reference validation, 16 December 2026 (branch work/reference-validation)
+
+Record: [reference_validation_2026-12-16.md](reference_validation_2026-12-16.md).
+- **Human review:** a reviewer-only bundle is ready (`outputs/transfer/human_review_reviewer_bundle_2026-12-16.zip`). Reviewers view the dated imagery online; it is byte-identical to the registered capture at all six sites. Labelling still needs written confirmation of reviewer access. Human labels: 0. Approved labels: 0.
+- **Illumination candidates:** frozen on development points only (`candidates_v0.json`, SHA-256 `41b24974…891d`) and tested on 30 Salwa development segments for 2021.
+  - The BRDF c-factor and road normalisation fail.
+  - The red-blue index reduces the seasonal swing from 7.5 to 4.3 pp but needs its own development labels and a fresh evaluation.
+- **2025:** two of the six evaluation sites, and 14 of the 60 drawn sample segments, are dated 2025. They are proposed as confirmatory only.
+- **Coverage:** in Salwa 2021 the segment, pixel and strict readings of the candidate rule all pass every segment-quarter, with a median of 16–18 valid observations per pixel. The readings can't be told apart until partial quarters arrive.
+- **Approvals:** approved targets 0, eligible forecast rows 0.
+
+## Reference validation continuation (15 December 2026, branch work/reference-validation)
+
+Record: [reference_validation_2026-12-15.md](reference_validation_2026-12-15.md).
+- **Package for Farah:** `outputs/transfer/reference_validation_transfer_2026-12-15.tar.gz`, 128 files, SHA-256 `a39fc534…487b`. Esri imagery is excluded.
+- **Human review:** a blinded package of 608 cells is ready. There are still 0 human labels and 0 approved labels.
+- **Reference set:** 185 technical labels from 6 independent sites; errors give about 31 effective observations.
+- **Seasonality:** a uniform seasonal brightness shift reproduces 96% of the Salwa 2021 Q3→Q4 change in mapped sand.
+- **Approvals:** approved targets 0, eligible forecast rows 0.
 
 ## Reference validation checkpoint (14 December 2026, branch work/reference-validation)
 
@@ -51,11 +70,6 @@ Full record: [reference_validation_2026-12-14.md](reference_validation_2026-12-1
 | Mapper validation and approval | Saturation and the 6/6 development false sand reproduced; cause is thresholds far below desert brightness. On the frozen labels the existing rule scores 119/66/0/0 (tp/fp/tn/fn) and the pre-registered brightness-gap rule 110/9/57/9. | `independent_metrics.json`, `mapper_diagnostics/`. Mapper decision pending. |
 | Minimum valid coverage | Salwa 2021: all 612 segment-quarters fully observed; cutoffs indistinguishable. | `cog_repeatability_*`. Decision pending. |
 | Repeatability | Brightness gap: half difference p90 4.55 pp, quarter change median 2.08 pp, 31% of changes above noise. | Needs Batha and 2022–2025 composites. |
-
-The remainder of this document records earlier checkpoints and execution history.
-Its provisional sand-cover diagnostics and development-only reference findings
-are retained for provenance; they do not supersede the independently validated
-reference results above and no mapper or quarterly percentage is approved.
 
 ## Public-COG composite checkpoint (14 December 2026, Batool's Mac)
 

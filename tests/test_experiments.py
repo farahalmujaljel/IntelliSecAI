@@ -36,7 +36,8 @@ class ExperimentTests(unittest.TestCase):
                 keys.setdefault(row["model"], set()).add((row["segment_id"], row["target_quarter"]))
             self.assertEqual(keys["xgboost_sand_season"], keys["xgboost_weather"])
             artifacts = json.loads((root / "one/model_artifacts.json").read_text())
-            self.assertEqual(len(artifacts), 3)
+            self.assertEqual(len(artifacts), 4)
+            self.assertIn("random_forest_weather", {a["model"] for a in artifacts})
             for record in artifacts:
                 path = root / "one" / record["artifact"]
                 self.assertEqual(sha256(path), record["sha256"])
