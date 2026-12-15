@@ -102,7 +102,8 @@ def main():
         None if lookup.get((row.segment_id, next_quarter(row.quarter))) is None or row.sand_percent is None
         else abs(lookup[(row.segment_id, next_quarter(row.quarter))] - row.sand_percent)
         for row in frame.itertuples()]
-    summary = {"rule": "configured provisional rule (unapproved)", "rule_parameters": rule,
+    summary = {"rule": "candidate rule (unapproved)" if args.rule_json else "configured provisional rule (unapproved)",
+               "rule_parameters": rule, "quarters": sorted({run.stem for run in runs}),
                "segment_quarters": len(frame), "by_corridor": {}}
     for corridor, group in frame.groupby("corridor_id"):
         noise = group.half_abs_diff_pp.dropna()

@@ -28,3 +28,16 @@ before importing. Restricted imagery must remain outside public Git history.
 Required owner decision: authorize a selective integration of the reference
 validation module/tests and specify the artifact transfer mechanism. Do not
 cherry-pick the branch wholesale.
+
+Selective integration was performed in isolated worktree
+`../IntelliSecAI-integration` on branch `integration/reference-validation`,
+commit `680a7cf`. It adds only the reference-validation module, its tests,
+non-destructive diagnostic scripts, and the review report; primary archive,
+weather, annotation, and readiness files were retained unchanged. The isolated
+worktree passes 49 tests with `PYTHONPATH=src` and `git diff --check`.
+
+The primary-device transfer archive is
+`outputs/review/reference_validation/primary_device_transfer.tar.gz` (83 safe
+metadata/text artifacts). Forty-three image/raster files were excluded pending
+license confirmation; they are listed in the package manifest and were not
+placed in Git.

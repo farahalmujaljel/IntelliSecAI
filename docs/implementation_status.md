@@ -41,6 +41,22 @@ The unlabeled stratified review packet is in
 provenance is in
 `outputs/review/target_validation_provisional/cog_processing_substitution_audit.csv`.
 
+## Reference validation checkpoint (14 December 2026, branch work/reference-validation)
+
+Full record: [reference_validation_2026-12-14.md](reference_validation_2026-12-14.md). Technical labels only; nothing approved.
+
+| Implementation step | Change since the prior checkpoint | Evidence and next dependency |
+|---|---|---|
+| Registered reference labels | Six new dated, registered sites (Batha s0030, s0065, s0236; Salwa s0039, s0129, s0143): 119 sand and 66 non-sand technical labels, 423 uncertain, frozen 2026-12-14T18:48:37Z. s0010 B03P01 unchanged. | `outputs/review/reference_validation/blind_labels_freeze.json`. Human approval pending. |
+| Mapper validation and approval | Saturation and the 6/6 development false sand reproduced; cause is thresholds far below desert brightness. On the frozen labels the existing rule scores 119/66/0/0 (tp/fp/tn/fn) and the pre-registered brightness-gap rule 110/9/57/9. | `independent_metrics.json`, `mapper_diagnostics/`. Mapper decision pending. |
+| Minimum valid coverage | Salwa 2021: all 612 segment-quarters fully observed; cutoffs indistinguishable. | `cog_repeatability_*`. Decision pending. |
+| Repeatability | Brightness gap: half difference p90 4.55 pp, quarter change median 2.08 pp, 31% of changes above noise. | Needs Batha and 2022–2025 composites. |
+
+The remainder of this document records earlier checkpoints and execution history.
+Its provisional sand-cover diagnostics and development-only reference findings
+are retained for provenance; they do not supersede the independently validated
+reference results above and no mapper or quarterly percentage is approved.
+
 ## Public-COG composite checkpoint (14 December 2026, Batool's Mac)
 
 A new command, `mheel satellite-cog-archive`, builds the same quarterly composites as the bounded CDSE runner. It reads only the 200 m buffer windows of each catalogued L2A product from the public Earth Search COG mirror instead of downloading whole products, so it needs no credentials. It uses the same segment grid, SCL classes 4–7, BOA scaling and per-pixel median. On Salwa s0001 2021Q1 the result is bit-identical to the finalized CDSE composite: all 29 scenes, all 3,974 pixels and all three bands match exactly. Its measured rate is about 7–8 scenes per minute, roughly 7 hours for the 3,215 catalogued scenes of both roads.
