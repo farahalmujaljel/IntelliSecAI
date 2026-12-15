@@ -40,6 +40,15 @@ The unlabeled stratified review packet is in
 `outputs/review/target_validation_provisional/annotation_ready/`; substitution
 provenance is in
 `outputs/review/target_validation_provisional/cog_processing_substitution_audit.csv`.
+## Reference validation continuation (15 December 2026, branch work/reference-validation)
+
+Record: [reference_validation_2026-12-15.md](reference_validation_2026-12-15.md).
+- **Package for Farah:** `outputs/transfer/reference_validation_transfer_2026-12-15.tar.gz`, 128 files, SHA-256 `a39fc534…487b`. Esri imagery is excluded.
+- **Human review:** a blinded package of 608 cells is ready. There are still 0 human labels and 0 approved labels.
+- **Reference set:** 185 technical labels from 6 independent sites; errors give about 31 effective observations.
+- **Seasonality:** a uniform seasonal brightness shift reproduces 96% of the Salwa 2021 Q3→Q4 change in mapped sand.
+- **Approvals:** approved targets 0, eligible forecast rows 0.
+
 ## Reference validation checkpoint (14 December 2026, branch work/reference-validation)
 
 Full record: [reference_validation_2026-12-14.md](reference_validation_2026-12-14.md). Technical labels only; nothing approved.
