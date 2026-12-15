@@ -217,3 +217,50 @@ To extend the illumination diagnostics to 2022–2024 or to Batha:
 - give Batha its own development subset, built by the same systematic rule, excluding s0030, s0065, s0236 and s0154
 
 Don't read 2025 for development.
+
+## 8. Addendum: response to the primary device (16 December, after `47cab98`)
+
+**Transfer.** The two transfer archives, their manifests, the reviewer bundle and a `SHA256SUMS.txt` were uploaded to a private Google Drive folder owned by Batool, "MHEEL reference validation transfer 2026-12-16". The uploaded sizes match the local files. Batool shares the folder with Farah.
+
+On Farah's device:
+```bash
+shasum -a 256 -c SHA256SUMS.txt
+```
+Then extract and verify as in section 7.
+
+**Reviewer access.** `docs/reviewer_access_confirmation.md` is the sign-off form:
+- terms checked
+- online viewing only
+- the currency check run on the first and last day
+- reviewer and adjudicator names with independence checks
+- a 20-cell pilot that records time per cell
+
+Review starts when the methods lead signs it.
+
+**B02.** `docs/b02_data_requirement.md` gives the exact specification and the size estimate:
+- same products, grid, scaling and SCL mask as B04
+- separate `<scene>.b02.npz` files, so verified windows keep their checksums
+- AOT and B03 optional, for diagnostics
+- three stages: development subsets here; evaluation scenes already have blue; production only if the candidate is chosen
+
+**Separate development sites for red-blue v1.** `scripts/red_blue_development_sites.py` writes `red_blue_development/development_sites.{csv,json}`, seed 20261216.
+- **Selected:** 10 sites per road, from screen candidates dated 2021–2024.
+- **Excluded:** all previously used or screened segments, including the six evaluation sites, and the 60 stage-1 sample segments.
+- **Selection pool:** 22 eligible on Salwa, 59 on Batha.
+- **Salwa:** s0022, s0027, s0031, s0035, s0042, s0046, s0049, s0055, s0119, s0127.
+- **Batha:** s0033, s0047, s0074, s0077, s0096, s0149, s0157, s0214, s0228, s0231.
+- **Next:**
+  1. Register each site and check its footprint, with `register_reference_site.py`.
+  2. Label blind development cells that cover gravel, bright compact soil, shrub-dotted sand, sabkha and asphalt.
+  3. Freeze red-blue v1 on those labels only.
+
+These labels are development data and are never scored as evaluation.
+
+**Not repeated.** The BRDF c-factor and road normalisation are not rerun without new evidence. The frozen brightness-gap mapper and the original rule are unchanged.
+
+**Seasonal and coverage analysis.** No new finalized quarters have arrived on this device; Farah's branch carries code only. When they do, rerun these on each new quarter range:
+- `temporal_reliability.py`
+- `pixel_observation_density.py`
+- `illumination_candidates.py`, after adding the quarters and reading B02 for the subset
+
+**For Farah to check.** `origin/integration/reference-validation` adds two entries, `configs/configs` and `data/data`. They look like accidental self-links and should probably be removed before integration.
