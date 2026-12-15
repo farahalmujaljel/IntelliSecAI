@@ -1,5 +1,23 @@
 # MHEEL implementation status
 
+## Live resume checkpoint — 15 December 2026
+
+The public-COG archive writer is running with `--workers 6 --accept-other-processing`.
+The transport path disables GDAL multipart range requests and uses exponential
+backoff for failed COG reads; this was required because the direct Earth Search
+S3 route intermittently returned opaque `Read failed` errors under multirange
+requests. Salwa 2021Q1–Q4 are now complete (612/612 segment-quarters, with no
+failed scenes). Salwa 2022Q1 currently has 125 complete and 28 partial
+segment-quarters (one persistent failed scene); 2022Q2 is complete (153/153);
+2022Q3 has 114 complete and 39 partial (two failed scenes); and 2022Q4 is in
+progress. All successful scene shards are checksum-verified and reused on
+resume. Batha processing has not started. The latest successful four-quarter
+diagnostic QA covers 612 Salwa segment-quarters: 460 are exactly 100% sand and
+547 are at least 95% under the unapproved provisional rule; median disjoint-half
+noise is 0.0 percentage points (p90 0.15), while median quarter change is 0.0
+points (p90 0.71). These saturation diagnostics reinforce that the mapper is
+not ready for approval.
+
 ## Public-COG composite checkpoint (14 December 2026, Batool's Mac)
 
 A new command, `mheel satellite-cog-archive`, builds the same quarterly composites as the bounded CDSE runner. It reads only the 200 m buffer windows of each catalogued L2A product from the public Earth Search COG mirror instead of downloading whole products, so it needs no credentials. It uses the same segment grid, SCL classes 4–7, BOA scaling and per-pixel median. On Salwa s0001 2021Q1 the result is bit-identical to the finalized CDSE composite: all 29 scenes, all 3,974 pixels and all three bands match exactly. Its measured rate is about 7–8 scenes per minute, roughly 7 hours for the 3,215 catalogued scenes of both roads.
