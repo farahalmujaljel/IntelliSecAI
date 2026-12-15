@@ -77,6 +77,10 @@ def main():
                 masks.append(inside & np.isin(scl, list(DEFAULT_VALID_SCL)) & (dn != 0).all(axis=0))
             row = {"corridor_id": corridor, "segment_id": segment, "quarter": quarter,
                    "scenes_expected": len(listed), "scenes_validated": len(stacks)}
+            coverage_path = root / "outputs/satellite/cog_archive_review" / segment / quarter / "coverage.csv"
+            if coverage_path.is_file():
+                coverage_row = pd.read_csv(coverage_path).iloc[0]
+                row["processing_substitutions"] = int(coverage_row.get("processing_substitutions", 0))
             full, coverage = sand_percent(stacks, masks, inside, rule) if stacks else (None, 0.0)
             row.update(valid_fraction=coverage, sand_percent=full)
             if len(stacks) >= 4:
@@ -104,6 +108,25 @@ def main():
             "segment_quarters": len(group),
             "mean_sand_percent": float(group.sand_percent.mean()),
             "between_segment_sd_pp": float(group.groupby("segment_id").sand_percent.mean().std()),
+            "sand_percent_quantiles": {
+                str(quantile): float(group.sand_percent.quantile(quantile))
+                for quantile in (0.0, 0.05, 0.25, 0.5, 0.75, 0.95, 1.0)
+            },
+            "near_saturation_counts": {
+                str(threshold): int((group.sand_percent >= threshold).sum())
+                for threshold in (90, 95, 98, 99, 99.5, 100)
+            },
+            "by_quarter": {
+                quarter: {
+                    "n": len(values),
+                    "mean_sand_percent": float(values.sand_percent.mean()),
+                    "at_100_percent": int((values.sand_percent >= 100).sum()),
+                    "with_processing_substitutions": int(
+                        (values["processing_substitutions"] > 0).sum()
+                        if "processing_substitutions" in values else 0),
+                }
+                for quarter, values in group.groupby("quarter")
+            },
             "half_diff_pp": {"n": len(noise), "median": float(noise.median()), "p90": float(noise.quantile(0.9))},
             "quarter_change_pp": {"n": len(change), "median": float(change.median()), "p90": float(change.quantile(0.9))},
             "share_change_above_p90_noise": float((change > noise.quantile(0.9)).mean()) if len(noise) and len(change) else None,

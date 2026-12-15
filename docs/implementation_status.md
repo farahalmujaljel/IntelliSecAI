@@ -1,5 +1,45 @@
 # MHEEL implementation status
 
+## Live resume checkpoint — 15 December 2026
+
+The public-COG archive writers are running with Salwa `--workers 6` and Batha
+`--workers 3`, both with `--accept-other-processing`.
+The transport path disables GDAL multipart range requests and uses exponential
+backoff for failed COG reads; this was required because the direct Earth Search
+S3 route intermittently returned opaque `Read failed` errors under multirange
+requests. Salwa 2021Q1–Q4 are now complete (612/612 segment-quarters, with no
+failed scenes). Salwa 2022Q1 currently has 125 complete and 28 partial
+segment-quarters (one persistent failed scene); 2022Q2 is complete (153/153);
+2022Q3 has 114 complete and 39 partial (two failed scenes); and 2022Q4 has 125
+complete and 28 partial (one failed scene). Salwa 2023Q1 is complete and 2023Q2
+is currently partial in the
+current run summary (153/153). All successful scene shards are checksum-verified
+and reused on resume. Batha 2021Q1 processing is active under a separate
+three-worker writer; Batha 2021Q1 is currently partial (0 complete, 261
+partial). The latest QA covers 1,224 Salwa segment-quarters:
+923 are exactly 100% sand and 1,094 are at least 95% under the unapproved
+provisional rule; median disjoint-half noise is 0.0 percentage points (p90
+0.175), while median quarter change is 0.0 points (p90 0.760). All 2022
+quarters currently rely on flagged processing substitutions. These saturation
+diagnostics reinforce that the mapper is not ready for approval.
+
+The 60 annotation candidates now have deterministic WGS84 representative
+coordinates joined from `data/processed/geometry.gpkg`'s
+`weather_request_points` layer. GIS exports are in
+`outputs/review/target_validation_provisional/annotation_ready/` (GeoJSON and
+KML; QGIS can save the GeoJSON as GeoPackage). The s0151 weather investigation
+confirmed a persistent non-finite ERA5-Land response at its mapped 24.8,50.8
+cell; this is not an ID or join mismatch. No neighboring values were used.
+
+Detailed provisional diagnostics are in
+`outputs/review/target_validation_provisional/detailed_diagnostics/`, with mean
+sand cover 98.137%, 923/1,224 observations at exactly 100%, and mean rule pass
+rates of 98.14% for NDVI and 100% for both SWIR and brightness. This indicates
+threshold saturation in the current rule but does not establish class validity.
+The unlabeled stratified review packet is in
+`outputs/review/target_validation_provisional/annotation_ready/`; substitution
+provenance is in
+`outputs/review/target_validation_provisional/cog_processing_substitution_audit.csv`.
 ## Reference validation checkpoint (14 December 2026, branch work/reference-validation)
 
 Full record: [reference_validation_2026-12-14.md](reference_validation_2026-12-14.md). Technical labels only; nothing approved.

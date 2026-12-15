@@ -43,7 +43,11 @@ GDAL_ENV = {
     "AWS_NO_SIGN_REQUEST": "YES", "GDAL_DISABLE_READDIR_ON_OPEN": "EMPTY_DIR",
     "CPL_VSIL_CURL_ALLOWED_EXTENSIONS": ".tif", "GDAL_HTTP_TIMEOUT": 60, "GDAL_HTTP_CONNECTTIMEOUT": 20,
     "GDAL_HTTP_MAX_RETRY": 6, "GDAL_HTTP_RETRY_DELAY": 2, "GDAL_CACHEMAX": 1024, "VSI_CACHE": True,
-    "GDAL_HTTP_MULTIRANGE": "YES", "GDAL_HTTP_MERGE_CONSECUTIVE_RANGES": "YES",
+    # Some S3/proxy paths stall or return opaque "Read failed" errors for
+    # multipart byte-range requests.  Individual HTTP range requests are a
+    # little less aggressive and work across both the direct and proxied
+    # Earth Search routes while GDAL still reuses its connection and cache.
+    "GDAL_HTTP_MULTIRANGE": "NO", "GDAL_HTTP_MERGE_CONSECUTIVE_RANGES": "YES",
 }
 CDSE_ID = re.compile(r"(S2[ABC])_MSIL2A_(\d{8})T(\d{6})_N(\d{2})(\d{2})_R\d{3}_T(\w{5})_")
 MAX_TIME_OFFSET_S = 1800
@@ -199,21 +203,24 @@ def read_scene(item: dict[str, Any], segments: list[str], grids: dict[str, dict[
     with rasterio.Env(**GDAL_ENV):
         for key, band, resolution in ASSETS:
             asset = item["assets"][key]
-            with rasterio.open(asset["href"]) as src:
-                if (src.count != 1 or src.crs is None or not src.crs.is_projected
-                        or not np.allclose(src.res, resolution) or src.transform.b != 0 or src.transform.d != 0):
-                    raise ValueError("unexpected native raster grid")
-                record = {"asset": asset["href"], "remote": True, "sha256": None,
-                          "file_checksum": asset.get("file:checksum"), "crs": str(src.crs),
-                          "transform": list(src.transform), "width": src.width, "height": src.height,
-                          "nodata": src.nodata, "resolution": resolution}
-                assets[band] = record
-                for segment in segments:
-                    grid = grids[segment]
-                    with WarpedVRT(src, crs=crs, transform=grid["transform"], width=grid["shape"][1],
-                                   height=grid["shape"][0], src_nodata=0, nodata=0,
-                                   resampling=Resampling.nearest) as vrt:
-                        windows[segment][band] = vrt.read(1)
+            try:
+                with rasterio.open(asset["href"]) as src:
+                    if (src.count != 1 or src.crs is None or not src.crs.is_projected
+                            or not np.allclose(src.res, resolution) or src.transform.b != 0 or src.transform.d != 0):
+                        raise ValueError("unexpected native raster grid")
+                    record = {"asset": asset["href"], "remote": True, "sha256": None,
+                              "file_checksum": asset.get("file:checksum"), "crs": str(src.crs),
+                              "transform": list(src.transform), "width": src.width, "height": src.height,
+                              "nodata": src.nodata, "resolution": resolution}
+                    assets[band] = record
+                    for segment in segments:
+                        grid = grids[segment]
+                        with WarpedVRT(src, crs=crs, transform=grid["transform"], width=grid["shape"][1],
+                                       height=grid["shape"][0], src_nodata=0, nodata=0,
+                                       resampling=Resampling.nearest) as vrt:
+                            windows[segment][band] = vrt.read(1)
+            except Exception as exc:
+                raise RuntimeError(f"{item['id']} {band} COG read failed: {exc}") from exc
     for segment in segments:
         if not np.isin(windows[segment]["SCL_20m"], np.arange(12)).all():
             raise ValueError("invalid SCL category")
@@ -310,6 +317,8 @@ def build_cog_quarter(config: dict[str, Any], root: Path, corridor: str, quarter
                 return scene["scene_id"], None
             except Exception as exc:  # recorded per scene; the quarter stays partial
                 last = exc
+                if attempt < 2:
+                    time.sleep(5 * 2 ** attempt)
         audit.update(status="failed", error_type=type(last).__name__, error_message=str(last)[:300],
                      request_stage="public COG window read", attempts=3)
         return scene["scene_id"], last
