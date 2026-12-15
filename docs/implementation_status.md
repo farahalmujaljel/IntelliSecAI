@@ -2,7 +2,8 @@
 
 ## Live resume checkpoint — 15 December 2026
 
-The public-COG archive writer is running with `--workers 6 --accept-other-processing`.
+The public-COG archive writers are running with Salwa `--workers 6` and Batha
+`--workers 3`, both with `--accept-other-processing`.
 The transport path disables GDAL multipart range requests and uses exponential
 backoff for failed COG reads; this was required because the direct Earth Search
 S3 route intermittently returned opaque `Read failed` errors under multirange
@@ -10,10 +11,12 @@ requests. Salwa 2021Q1–Q4 are now complete (612/612 segment-quarters, with no
 failed scenes). Salwa 2022Q1 currently has 125 complete and 28 partial
 segment-quarters (one persistent failed scene); 2022Q2 is complete (153/153);
 2022Q3 has 114 complete and 39 partial (two failed scenes); and 2022Q4 has 125
-complete and 28 partial (one failed scene). Salwa 2023Q1 is complete in the
+complete and 28 partial (one failed scene). Salwa 2023Q1 is complete and 2023Q2
+is currently partial in the
 current run summary (153/153). All successful scene shards are checksum-verified
 and reused on resume. Batha 2021Q1 processing is active under a separate
-three-worker writer. The latest QA covers 1,224 Salwa segment-quarters:
+three-worker writer; Batha 2021Q1 is currently partial (0 complete, 261
+partial). The latest QA covers 1,224 Salwa segment-quarters:
 923 are exactly 100% sand and 1,094 are at least 95% under the unapproved
 provisional rule; median disjoint-half noise is 0.0 percentage points (p90
 0.175), while median quarter change is 0.0 points (p90 0.760). All 2022
