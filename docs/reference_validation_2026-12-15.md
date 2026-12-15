@@ -22,10 +22,10 @@ This continues [reference_validation_2026-12-14.md](reference_validation_2026-12
 | Item | Value |
 |---|---|
 | Package | `outputs/transfer/reference_validation_transfer_2026-12-15.tar.gz` |
-| Package SHA-256 | `a39fc534bacee45faf00e59ead2a3c9dc8b2441157a79f085f852f636402487b` (also in `.tar.gz.sha256`) |
-| Files | 128 (3,446,738 bytes unpacked; 1,210,288 bytes compressed) |
+| Package SHA-256 | `8e32d6d99a56922385bc32bee892b6ed259e7da6c489dbe24054b76341bcd4c3` (also in `.tar.gz.sha256`; rebuilt after the addendum) |
+| Files | 138 (4,780,719 bytes unpacked; 1,735,185 bytes compressed) |
 | Manifest | `outputs/transfer/reference_validation_transfer_2026-12-15.manifest.json` (also inside the archive as `transfer_manifest.json`) |
-| Built from | `60027b9` on `work/reference-validation` |
+| Built from | `9f09f62` on `work/reference-validation` |
 
 **Verification:** all 181 files of the 14 December manifest matched their size and SHA-256 before packing. The package was extracted to a scratch folder and verified again (128 of 128 match). A dry-run import against this checkout reported 128 identical files and no conflicts.
 
@@ -364,3 +364,33 @@ mkdir -p /tmp/rv181 && tar -xzf reference_validation_181_2026-12-15.tar.gz -C /t
 - A CLI round-trip test was added. 70 tests pass.
 
 **Merge concern:** Farah's device reviewed only `1af46ac` and `4fdc8c3`. Merge commit `5bc0a7d` already brings `origin/main` into this branch, so the branch's diff against `main` deletes no file. That commit and the later ones are local until the branch is pushed. The frozen mapper and its labels are unchanged.
+
+## Addendum 2: fixed surfaces through 2021, and the primary-device package
+
+**Primary-device package not received.** `primary_device_transfer.tar.gz` (83 files) was searched for on 15 December and is not on this Mac, in Google Drive or on GitHub. Farah's integration branch has not been pushed either. Once the archive and its manifest arrive:
+1. Run `shasum -a 256 -c`.
+2. Run `scripts/artifact_transfer.py verify` and then `import --dry-run`. The tool reads CSV inventories directly.
+
+**The full package was rebuilt** (section 2). It now has 138 files and adds this section's outputs, the pre-registration evidence and the Sentinel-2 cell maps.
+
+**Fixed surfaces** (`scripts/stable_surface_illumination.py`; outputs in `temporal_reliability/stable_surfaces_salwa_2021/`). Two registered sites lie in Salwa buffers covered by the 2021 scene windows. Their technically labelled cells were followed through 65 scenes:
+
+| Site and surface | Cells | Q2/Q1 | Q4/Q3 | Spearman with solar zenith | Cells crossing 0.5051 between quarters |
+|---|---|---|---|---|---|
+| s0143 paved or roofed yard | 6 | +11.1% | −5.8% | −0.80 | 0 (brightness about 0.33) |
+| s0129 gravel | 14 | +1.9% | −1.6% | −0.29 | 2 |
+| s0129 sand | 15 | +1.7% | −1.6% | −0.32 | 1 |
+| s0143 sand with sparse shrubs | 42 | +0.9% | −0.3% | +0.02 | 20 |
+| s0143 gravel | 3 | −9.3% | −8.6% | −0.06 | 0 |
+
+**Reading:**
+- A fixed paved yard tracks solar zenith closely.
+- Gravel and sand at s0129 shift together by about 2%.
+- At s0143, half the sand cells change class between quarters although their brightness hardly changes, because they sit on the threshold.
+- The three s0143 gravel cells darken through the year, which suggests a real surface change there.
+
+This supports the earlier reading: the quarter-to-quarter signal mixes a scene-wide, Sun-related brightness effect with threshold flipping. It does not prove the cause.
+
+**Caveats:**
+- The surfaces were identified on 2024–2025 imagery, and the yard may have differed in 2021.
+- The cells are evaluation cells. They are used here only to describe brightness, never to fit a correction.
