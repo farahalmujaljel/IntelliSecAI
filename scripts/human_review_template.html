@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reference cell review</title>
+<style>
+  body { font: 14px/1.45 -apple-system, "Segoe UI", sans-serif; margin: 0; color: #1d1d1f; background: #f6f6f4; }
+  header { padding: 12px 20px; background: #fff; border-bottom: 1px solid #ddd; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  main { display: grid; grid-template-columns: 616px 1fr; gap: 20px; padding: 20px; max-width: 1200px; }
+  img { width: 608px; border: 1px solid #ccc; background: #000; }
+  .cap { display: flex; justify-content: space-between; width: 608px; color: #555; font-size: 12px; }
+  table { border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+  td { padding: 2px 8px 2px 0; vertical-align: top; } td:first-child { color: #666; white-space: nowrap; }
+  fieldset { border: 1px solid #ddd; background: #fff; margin: 0 0 12px; padding: 10px 12px; }
+  legend { font-weight: 600; }
+  label { margin-right: 14px; display: inline-block; }
+  input[type=text], select, textarea { font: inherit; padding: 4px; }
+  textarea { width: 100%; height: 50px; }
+  button { font: inherit; padding: 6px 12px; cursor: pointer; }
+  .progress { color: #555; }
+  .defs { font-size: 12px; color: #444; }
+</style>
+</head>
+<body>
+<header>
+  <strong>Reference cell review</strong>
+  <label>Your name <input type="text" id="annotator" size="18"></label>
+  <span class="progress" id="progress"></span>
+  <button id="prev">&larr; Previous</button>
+  <button id="next">Next &rarr;</button>
+  <button id="nextOpen">Next unlabelled</button>
+  <label>Go to <input type="text" id="goto" size="8" placeholder="RV-0001"></label>
+  <button id="export">Export CSV</button>
+  <label>Resume from CSV <input type="file" id="import" accept=".csv"></label>
+</header>
+<main>
+  <section>
+    <img id="chip" alt="reference and Sentinel-2 chip">
+    <div class="cap"><span>Dated reference, 100 m &times; 100 m. Yellow: cell at registered position. Cyan: shift envelope.</span><span>Sentinel-2 true colour, same ground</span></div>
+    <table id="meta"></table>
+  </section>
+  <section>
+    <fieldset><legend>Label</legend><div id="labels"></div></fieldset>
+    <fieldset><legend>Confidence</legend>
+      <label><input type="radio" name="confidence" value="high"> high</label>
+      <label><input type="radio" name="confidence" value="medium"> medium</label>
+      <label><input type="radio" name="confidence" value="low"> low</label>
+    </fieldset>
+    <fieldset><legend>Surface type</legend><select id="surface"><option value=""></option></select></fieldset>
+    <fieldset><legend>If unusable: reason</legend><input type="text" id="unusable" size="50" placeholder="e.g. cloud, blur, footprint not visible, registration unclear"></fieldset>
+    <fieldset><legend>Notes</legend><textarea id="notes"></textarea></fieldset>
+    <div class="defs">
+      <p><b>sand</b>: exposed loose or aeolian sand fills the whole cyan envelope. <b>non-sand</b>: one non-sand surface (gravel, rock, sabkha/salt flat, bare compact soil, asphalt, buildings, vegetation) fills the whole envelope. <b>uncertain</b>: mixed surfaces, an edge inside the envelope, or a surface you cannot identify. <b>unusable</b>: the reference cannot support a judgement (cloud, blur, seam, footprint not visible).</p>
+      <p>Judge from the reference image. Do not look at mapper outputs or other people's labels while reviewing.</p>
+    </div>
+  </section>
+</main>
+<script>
+const CELLS = __CELLS__;
+const LABELS = __LABELS__;
+const SURFACES = __SURFACES__;
+const COLUMNS = ["reference_id","corridor_id","segment_id","quarter","reference_date","sentinel_date","label","confidence","surface_type","unusable_reason","annotator","reviewer","review_date","review_status","notes"];
+const SHOW = ["reference_id","corridor_id","segment_id","longitude","latitude","reference_date","reference_source","reference_resolution_m","reference_reported_accuracy_m","sentinel_date","sentinel_scene_id","days_between_reference_and_sentinel","registration_shift_east_m","registration_shift_north_m","registration_ncc","envelope_east_m","envelope_north_m"];
+const store = () => "rv-review-" + (document.getElementById("annotator").value.trim() || "anonymous");
+let answers = {}, i = 0;
+const memory = {};
+const getItem = k => { try { return localStorage.getItem(k); } catch (e) { return memory[k] || null; } };
+const setItem = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { memory[k] = v; } };
+const $ = id => document.getElementById(id);
+$("labels").innerHTML = LABELS.map(l => `<label><input type="radio" name="label" value="${l}"> ${l}</label>`).join("");
+SURFACES.forEach(s => $("surface").insertAdjacentHTML("beforeend", `<option>${s}</option>`));
+function load() { answers = JSON.parse(getItem(store()) || "{}"); show(); }
+function save() {
+  const id = CELLS[i].reference_id, a = answers[id] || {};
+  a.label = (document.querySelector("input[name=label]:checked") || {}).value || "";
+  a.confidence = (document.querySelector("input[name=confidence]:checked") || {}).value || "";
+  a.surface_type = $("surface").value; a.unusable_reason = $("unusable").value.trim(); a.notes = $("notes").value.trim();
+  if (a.label && !a.review_date) a.review_date = new Date().toISOString().slice(0, 10);
+  answers[id] = a; setItem(store(), JSON.stringify(answers)); progress();
+}
+function progress() { $("progress").textContent = `${i + 1} / ${CELLS.length} · labelled ${Object.values(answers).filter(a => a.label).length}`; }
+function show() {
+  const c = CELLS[i], a = answers[c.reference_id] || {};
+  $("chip").src = c.chip;
+  $("meta").innerHTML = SHOW.map(k => `<tr><td>${k.replaceAll("_", " ")}</td><td>${c[k]}</td></tr>`).join("");
+  document.querySelectorAll("input[name=label]").forEach(r => r.checked = r.value === a.label);
+  document.querySelectorAll("input[name=confidence]").forEach(r => r.checked = r.value === a.confidence);
+  $("surface").value = a.surface_type || ""; $("unusable").value = a.unusable_reason || ""; $("notes").value = a.notes || "";
+  progress();
+}
+document.addEventListener("change", e => { if (e.target.id !== "annotator" && e.target.id !== "import" && e.target.id !== "goto") save(); });
+$("notes").addEventListener("input", save); $("unusable").addEventListener("input", save);
+$("annotator").addEventListener("change", load);
+$("prev").onclick = () => { if (i > 0) { i--; show(); } };
+$("next").onclick = () => { if (i < CELLS.length - 1) { i++; show(); } };
+$("nextOpen").onclick = () => { const j = CELLS.findIndex((c, k) => k > i && !(answers[c.reference_id] || {}).label); if (j >= 0) { i = j; show(); } };
+$("goto").onchange = e => { const j = CELLS.findIndex(c => c.reference_id === e.target.value.trim()); if (j >= 0) { i = j; show(); } };
+const esc = v => /[",\n]/.test(v) ? `"${String(v).replaceAll('"', '""')}"` : v;
+$("export").onclick = () => {
+  const who = $("annotator").value.trim();
+  if (!who) { alert("Enter your name first."); return; }
+  const rows = CELLS.map(c => { const a = answers[c.reference_id] || {};
+    const r = {...c, ...a, annotator: a.label ? who : "", reviewer: "", review_status: a.label ? "labelled" : "pending"};
+    return COLUMNS.map(k => esc(r[k] ?? "")).join(","); });
+  const blob = new Blob([COLUMNS.join(",") + "\n" + rows.join("\n") + "\n"], {type: "text/csv"});
+  const link = document.createElement("a"); link.href = URL.createObjectURL(blob);
+  link.download = `review_sheet_${who.replace(/\W+/g, "_")}.csv`; link.click();
+};
+$("import").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => {
+    const lines = t.trim().split(/\r?\n/), head = lines[0].split(",");
+    const parse = s => { const out = []; let cur = "", q = false;
+      for (let k = 0; k < s.length; k++) { const ch = s[k];
+        if (q) { if (ch === '"' && s[k + 1] === '"') { cur += '"'; k++; } else if (ch === '"') q = false; else cur += ch; }
+        else if (ch === '"') q = true; else if (ch === ",") { out.push(cur); cur = ""; } else cur += ch; }
+      out.push(cur); return out; };
+    lines.slice(1).forEach(l => { const v = parse(l), r = Object.fromEntries(head.map((h, k) => [h, v[k] || ""]));
+      if (r.label) answers[r.reference_id] = {label: r.label, confidence: r.confidence, surface_type: r.surface_type, unusable_reason: r.unusable_reason, notes: r.notes, review_date: r.review_date}; });
+    if (!$("annotator").value) { const who = lines.slice(1).map(parse).map(v => v[head.indexOf("annotator")]).find(Boolean); if (who) $("annotator").value = who; }
+    setItem(store(), JSON.stringify(answers)); show();
+  });
+};
+show();
+</script>
+</body>
+</html>
