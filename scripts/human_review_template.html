@@ -36,6 +36,11 @@
 <main>
   <section>
     <img id="chip" alt="reference and Sentinel-2 chip">
+    <div id="nochip" style="display:none; width:600px; padding:12px; border:1px dashed #999; background:#fafafa">
+      No image chip in this copy. Open the dated reference imagery online as described in README.md,
+      find <b id="nochipId"></b> in the <code>cells_registered.geojson</code> layer, and judge the cyan envelope there.
+      Registered cell centre: <b id="nochipXY"></b>.
+    </div>
     <div class="cap"><span>Dated reference, 100 m &times; 100 m. Yellow: cell at registered position. Cyan: shift envelope.</span><span>Sentinel-2 true colour, same ground</span></div>
     <table id="meta"></table>
   </section>
@@ -60,7 +65,7 @@ const CELLS = __CELLS__;
 const LABELS = __LABELS__;
 const SURFACES = __SURFACES__;
 const COLUMNS = ["reference_id","corridor_id","segment_id","quarter","reference_date","sentinel_date","label","confidence","surface_type","unusable_reason","annotator","reviewer","review_date","review_status","notes"];
-const SHOW = ["reference_id","corridor_id","segment_id","longitude","latitude","reference_date","reference_source","reference_resolution_m","reference_reported_accuracy_m","sentinel_date","sentinel_scene_id","days_between_reference_and_sentinel","registration_shift_east_m","registration_shift_north_m","registration_ncc","envelope_east_m","envelope_north_m"];
+const SHOW = ["reference_id","corridor_id","segment_id","longitude","latitude","registered_latitude","registered_longitude","reference_date","reference_source","reference_resolution_m","reference_reported_accuracy_m","sentinel_date","sentinel_scene_id","days_between_reference_and_sentinel","registration_shift_east_m","registration_shift_north_m","registration_ncc","envelope_east_m","envelope_north_m"];
 const store = () => "rv-review-" + (document.getElementById("annotator").value.trim() || "anonymous");
 let answers = {}, i = 0;
 const memory = {};
@@ -81,7 +86,12 @@ function save() {
 function progress() { $("progress").textContent = `${i + 1} / ${CELLS.length} · labelled ${Object.values(answers).filter(a => a.label).length}`; }
 function show() {
   const c = CELLS[i], a = answers[c.reference_id] || {};
-  $("chip").src = c.chip;
+  const img = $("chip");
+  img.onerror = () => { img.style.display = "none"; $("nochip").style.display = "block"; };
+  img.onload = () => { img.style.display = ""; $("nochip").style.display = "none"; };
+  $("nochipId").textContent = c.reference_id;
+  $("nochipXY").textContent = (c.registered_latitude ?? c.latitude) + ", " + (c.registered_longitude ?? c.longitude);
+  img.src = c.chip || "missing.png";
   $("meta").innerHTML = SHOW.map(k => `<tr><td>${k.replaceAll("_", " ")}</td><td>${c[k]}</td></tr>`).join("");
   document.querySelectorAll("input[name=label]").forEach(r => r.checked = r.value === a.label);
   document.querySelectorAll("input[name=confidence]").forEach(r => r.checked = r.value === a.confidence);

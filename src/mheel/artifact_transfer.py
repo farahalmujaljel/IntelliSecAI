@@ -221,3 +221,15 @@ def build_package(root: Path, candidates: list[str], out_dir: Path, name: str, *
     digest = sha256_file(tar_path)
     (out_dir / f"{name}.tar.gz.sha256").write_text(f"{digest}  {name}.tar.gz\n")
     return manifest | {"package_sha256": digest, "package_bytes": tar_path.stat().st_size}
+
+
+def reconcile(packed: list[Entry], inventory: list[Entry]) -> dict:
+    """Compare a package's included files with the sender's full inventory."""
+    inv = {e.path: e for e in inventory}
+    pk = {e.path: e for e in packed}
+    mismatched = sorted(p for p in pk.keys() & inv.keys() if (pk[p].sha256, pk[p].bytes) != (inv[p].sha256, inv[p].bytes))
+    return {"inventory": len(inv), "packed": len(pk),
+            "packed_and_listed": len(pk.keys() & inv.keys()) - len(mismatched),
+            "inventory_only": sorted(inv.keys() - pk.keys()),
+            "packed_not_in_inventory": sorted(pk.keys() - inv.keys()),
+            "checksum_or_size_mismatch": mismatched}

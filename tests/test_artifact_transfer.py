@@ -85,3 +85,12 @@ def test_csv_inventory_with_alternative_column_names(tmp_path):
     bad.write_text("path,sha256\noutputs/a.json,abc\n")
     with pytest.raises(ValueError):
         load_manifest(bad)
+
+
+def test_reconcile_separates_packed_from_inventory_only():
+    from mheel.artifact_transfer import reconcile
+    inventory = [Entry("a.json", 1, "x"), Entry("b.png", 2, "y"), Entry("c.csv", 3, "z")]
+    packed = [Entry("a.json", 1, "x"), Entry("c.csv", 3, "WRONG")]
+    r = reconcile(packed, inventory)
+    assert r["packed_and_listed"] == 1 and r["inventory_only"] == ["b.png"]
+    assert r["checksum_or_size_mismatch"] == ["c.csv"] and r["packed_not_in_inventory"] == []

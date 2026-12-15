@@ -86,6 +86,13 @@ def cmd_import(a) -> int:
     return 0
 
 
+def cmd_reconcile(a) -> int:
+    from mheel.artifact_transfer import reconcile
+    result = reconcile(load_manifest(Path(a.package_manifest)), load_manifest(Path(a.inventory)))
+    print(json.dumps(result, indent=2))
+    return 1 if result["checksum_or_size_mismatch"] or result["packed_not_in_inventory"] else 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="command", required=True)
@@ -107,6 +114,10 @@ def main() -> int:
     i.add_argument("--keep-both", action="store_true", help="stage conflicting files as <name>.incoming")
     i.add_argument("--dry-run", action="store_true")
     i.set_defaults(func=cmd_import)
+    r = sub.add_parser("reconcile", help="compare a package manifest with the sender's full inventory")
+    r.add_argument("package_manifest")
+    r.add_argument("inventory")
+    r.set_defaults(func=cmd_reconcile)
     a = ap.parse_args()
     return a.func(a)
 

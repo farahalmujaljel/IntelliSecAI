@@ -40,6 +40,17 @@ The unlabeled stratified review packet is in
 `outputs/review/target_validation_provisional/annotation_ready/`; substitution
 provenance is in
 `outputs/review/target_validation_provisional/cog_processing_substitution_audit.csv`.
+## Reference validation, 16 December 2026 (branch work/reference-validation)
+
+Record: [reference_validation_2026-12-16.md](reference_validation_2026-12-16.md).
+- **Human review:** a reviewer-only bundle is ready (`outputs/transfer/human_review_reviewer_bundle_2026-12-16.zip`). Reviewers view the dated imagery online; it is byte-identical to the registered capture at all six sites. Labelling still needs written confirmation of reviewer access. Human labels: 0. Approved labels: 0.
+- **Illumination candidates:** frozen on development points only (`candidates_v0.json`, SHA-256 `41b24974…891d`) and tested on 30 Salwa development segments for 2021.
+  - The BRDF c-factor and road normalisation fail.
+  - The red-blue index reduces the seasonal swing from 7.5 to 4.3 pp but needs its own development labels and a fresh evaluation.
+- **2025:** two of the six evaluation sites, and 14 of the 60 drawn sample segments, are dated 2025. They are proposed as confirmatory only.
+- **Coverage:** in Salwa 2021 the segment, pixel and strict readings of the candidate rule all pass every segment-quarter, with a median of 16–18 valid observations per pixel. The readings can't be told apart until partial quarters arrive.
+- **Approvals:** approved targets 0, eligible forecast rows 0.
+
 ## Reference validation continuation (15 December 2026, branch work/reference-validation)
 
 Record: [reference_validation_2026-12-15.md](reference_validation_2026-12-15.md).
