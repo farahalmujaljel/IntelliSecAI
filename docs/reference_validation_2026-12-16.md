@@ -7,6 +7,17 @@ This continues `docs/reference_validation_2026-12-15.md`, which is unchanged. No
 - **Branch:** `work/reference-validation` was pushed on 15 December with commits `4fdc8c3..9e9d583`, without a force push.
 - **Credentials:** the branch's changes against `origin/main` contain no credentials. The only matches are the transfer tool's own refusal patterns and its tests.
 - **Imagery and binaries:** no image, raster, archive or model file is tracked.
+- **Packages for Farah.** All are in `outputs/transfer/` with `.sha256` files beside them, and all were rechecked on 16 December.
+
+  | Package | Files | Size (unpacked / compressed) | SHA-256 |
+  |---|---|---|---|
+  | `reference_validation_181_2026-12-15.tar.gz`, unchanged | 116 | 1.92 MB / 1.17 MB | `6b111fe0…8501b` |
+  | `reference_validation_transfer_2026-12-16.tar.gz`, built from `2047cdc`; supersedes the 15 December full package | 149 | 5.53 MB / 1.89 MB | `8671d7d396678483365bb49a8f54cbd0ffe6fc04ac8fd67c100c16d08d456ccd` |
+  | `human_review_reviewer_bundle_2026-12-16.zip`, for reviewers only | 7 | 196 KB | `c621a270…886aa4` |
+
+  - **Esri exports:** 686 are excluded from the full package.
+  - **What the full package's PNGs are:** Copernicus Sentinel-2 cell maps and the two paper figures. None is Esri imagery.
+  - **Sealed key:** the full package holds `sealed/key.csv` for the coordinator, and it must not reach reviewers.
 - **Primary-device package:** `primary_device_transfer.tar.gz` had still not reached this Mac on 16 December. It isn't here, in Google Drive or on GitHub. Once it arrives:
   - `scripts/artifact_transfer.py verify` checks the files packed in it.
   - `scripts/artifact_transfer.py reconcile <package manifest> <inventory.csv>` compares what was packed (83) with the full 126-file inventory. The 43 image or raster files Farah held back show as `inventory_only`, and any checksum mismatch fails the command.
