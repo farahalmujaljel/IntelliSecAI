@@ -8,6 +8,7 @@ import joblib
 import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
+from sklearn.ensemble import RandomForestRegressor
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error
@@ -29,6 +30,16 @@ def _pipeline(model: Any, numeric: list[str]) -> Pipeline:
         ("categorical", OneHotEncoder(handle_unknown="ignore"), CATEGORICAL),
     ])
     return Pipeline([("preprocess", preprocess), ("model", model)])
+
+
+RF_CANDIDATES = [
+    {"n_estimators": 300, "max_depth": 4, "min_samples_leaf": 5, "max_features": 0.5},
+    {"n_estimators": 300, "max_depth": 8, "min_samples_leaf": 3, "max_features": 0.5},
+]
+
+
+def _rf(seed: int, params: dict[str, Any]) -> RandomForestRegressor:
+    return RandomForestRegressor(random_state=seed, n_jobs=1, **params)
 
 
 def _xgb(seed: int, params: dict[str, Any]) -> XGBRegressor:
@@ -69,12 +80,14 @@ def run_experiments(panel_path: Path, manifest_path: Path, output: Path, config:
             "linear_regression": (CORE_NUMERIC, [None]),
             "xgboost_sand_season": (CORE_NUMERIC, candidates),
             "xgboost_weather": (CORE_NUMERIC + WEATHER_NUMERIC, candidates),
+            "random_forest_weather": (CORE_NUMERIC + WEATHER_NUMERIC, [{"rf": c} for c in RF_CANDIDATES]),
         }
         fitted = {}
         for name, (features, settings) in specifications.items():
             best_score, best_params, best_model = float("inf"), None, None
             for params in settings:
-                estimator = LinearRegression() if params is None else _xgb(config["seed"], params)
+                estimator = (LinearRegression() if params is None else
+                             _rf(config["seed"], params["rf"]) if "rf" in params else _xgb(config["seed"], params))
                 model = _pipeline(estimator, features)
                 model.fit(train[features + CATEGORICAL], train[target])
                 score = mean_absolute_error(validation[target], model.predict(validation[features + CATEGORICAL]))

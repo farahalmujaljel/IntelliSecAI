@@ -72,7 +72,7 @@ def _check_metrics(predictions: pd.DataFrame, reporting: Path) -> int:
         return out
 
     expected = {"metrics.csv": rows(predictions), "matched_metrics.csv": matched_subset_metrics(predictions)[0]}
-    checked = 0
+    checked = _check_temporal_skill(predictions, reporting)
     for name, recomputed in expected.items():
         path = reporting / name
         assert path.is_file(), f"missing saved metrics {path}"
@@ -90,6 +90,29 @@ def _check_metrics(predictions: pd.DataFrame, reporting: Path) -> int:
                     assert np.isclose(value, row[column], atol=1e-9), f"{name}: {column} differs"
             checked += 1
     return checked
+
+
+def _check_temporal_skill(predictions: pd.DataFrame, reporting: Path) -> int:
+    """Recompute temporal_skill.csv when it was saved (older runs did not write it)."""
+    import json
+    from mheel.reporting import TEMPORAL_SKILL_FIELDS, temporal_skill_metrics
+    path = reporting / "temporal_skill.csv"
+    if not path.is_file():
+        return 0
+    threshold = json.loads((reporting / "report.json").read_text())["large_change_threshold_pp"]
+    recomputed = temporal_skill_metrics(predictions, threshold)
+    saved = pd.read_csv(path)
+    assert len(saved) == len(recomputed), f"temporal_skill.csv: {len(saved)} saved rows, {len(recomputed)} recomputed"
+    for row in recomputed:
+        match = saved[(saved.model == row["model"]) & (saved.group == row["group"])]
+        assert len(match) == 1, f"temporal_skill.csv: missing {row['model']} {row['group']}"
+        for column in TEMPORAL_SKILL_FIELDS[2:]:
+            value = match[column].iloc[0]
+            if row[column] is None:
+                assert pd.isna(value), f"temporal_skill.csv: {column} should be empty"
+            else:
+                assert np.isclose(value, row[column], atol=1e-9), f"temporal_skill.csv: {column} differs"
+    return len(recomputed)
 
 
 if __name__ == "__main__":
