@@ -7,6 +7,7 @@ import numpy as np
 # Sentinel-2 L2A SCL classes retained for land-surface mapping. Saturated/defective,
 # dark/no-data, cloud/shadow/cirrus and snow are unknown. Water is valid non-sand.
 DEFAULT_VALID_SCL = {4, 5, 6, 7}
+FROZEN_BRIGHTNESS_GAP = 0.505116656422615
 
 
 def scl_valid_mask(scl: np.ndarray, valid_classes: set[int] | None = None) -> np.ndarray:
@@ -35,6 +36,11 @@ def provisional_sand_rule(red: np.ndarray, nir: np.ndarray, swir: np.ndarray, va
     non_sand = valid & ~sand
     unknown = ~valid
     return {"sand": sand, "non_sand": non_sand, "unknown": unknown, "ndvi": ndvi, "brightness": brightness}
+
+
+def frozen_brightness_gap_rule(red: np.ndarray, nir: np.ndarray, swir: np.ndarray, valid: np.ndarray) -> dict[str, np.ndarray]:
+    """Frozen exploratory mapper; independent validation and approval remain pending."""
+    return provisional_sand_rule(red, nir, swir, valid, brightness_min=FROZEN_BRIGHTNESS_GAP)
 
 
 def area_counts(classes: dict[str, np.ndarray], pixel_area: np.ndarray | float) -> dict[str, float]:

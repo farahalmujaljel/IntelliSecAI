@@ -8,7 +8,7 @@ import numpy as np
 import rasterio
 from rasterio.features import geometry_mask
 
-from .imagery import provisional_sand_rule
+from .imagery import FROZEN_BRIGHTNESS_GAP, frozen_brightness_gap_rule, provisional_sand_rule
 from .io import read_csv, sha256, write_csv, write_json
 from .panel import assemble_panel, quarter_cutoff
 from .quarters import next_quarter, parse_quarter
@@ -123,11 +123,18 @@ def build_targets(config, root, *, exploratory=False):
                 area = abs(raster.transform.a * raster.transform.e - raster.transform.b * raster.transform.d)
             if int(inside.sum()) != int(coverage["buffer_pixels"]) or int(valid.sum()) != int(coverage["observed_pixels"]):
                 raise ValueError("raster coverage does not match published counts")
-            classes = provisional_sand_rule(*bands, valid, **({} if exploratory else target["rule_parameters"]))
+            classes = (frozen_brightness_gap_rule(*bands, valid) if exploratory else
+                       provisional_sand_rule(*bands, valid, **target["rule_parameters"]))
             values = sand_cover_percent(float(area * classes["sand"].sum()),
                                         float(area * classes["non_sand"].sum()),
                                         float(area * (inside & ~valid).sum()))
-            values = apply_coverage_rule(values, 0 if exploratory else minimum)
+            # Exploratory policy is intentionally separate from the scientific gate:
+            # >=80% valid observed buffer coverage and at least four valid scenes.
+            provisional_minimum = 0.80
+            scene_count_ok = len(scenes) >= 4
+            values = apply_coverage_rule(values, provisional_minimum if exploratory else minimum)
+            if exploratory and not scene_count_ok:
+                values["qa_status"] = "insufficient_scene_count"
             if not valid.any():
                 values["qa_status"] = "insufficient_coverage"
             stamp = max(pd_timestamp(scene["acquisition_utc"]) for scene in scenes)
@@ -144,6 +151,10 @@ def build_targets(config, root, *, exploratory=False):
             rejected.append({"segment_id": segment, "quarter": quarter, "reason": str(exc)})
     base = output / ("exploratory/real_targets" if exploratory else "qa/targets")
     write_json(base / "target_manifest.json", {"target_version": version, "exploratory": exploratory,
+               "target_provenance": "provisional_mapper_derived_sand_cover_not_human_validated" if exploratory else "approved",
+               "mapper": "brightness_gap" if exploratory else target.get("version"),
+               "brightness_threshold": FROZEN_BRIGHTNESS_GAP if exploratory else None,
+               "provisional_policy": {"minimum_valid_coverage": 0.80, "minimum_valid_scenes": 4} if exploratory else None,
                "row_count": len(rows), "geometry_sha256": sha256(geometry), "lineage": lineage,
                "rejected": rejected, "approval_sha256": None if exploratory else sha256(root / approval)})
     destination = base / "targets.csv" if exploratory else root / config["paths"]["targets"]
