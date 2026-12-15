@@ -10,7 +10,34 @@ The IntelliSecAI 2027 paper uses `configs/paper_2027.json`, which is also the
 CLI default. The broader MHEEL graduation-project geometry and
 `configs/project.json` retain Al-Ahsa–Riyadh and Abqaiq–Salasil for later work.
 
-## Paper status (13 December 2026)
+## Current paper status — frozen preliminary evidence (15 December 2026)
+
+The research-development cycle is frozen. The authoritative current evidence package is
+[`outputs/paper_2027/manuscript_evidence/README.md`](outputs/paper_2027/manuscript_evidence/README.md).
+
+The completed preliminary forecasting evidence is **Salwa-only** and uses
+provisional satellite-derived targets: 2,512 provisional targets, 891 eligible
+pairs, 778 training observations through 2022, and 113 chronological validation
+observations in 2023 Q1. Seasonal-satellite OLS achieved MAE 3.63 percentage
+points, RMSE 5.52 percentage points, and R² 0.943 on that development cohort.
+These results are not independently validated operational forecasting.
+
+The complete model table, predictions, dataset summary, feature dictionary,
+claim traceability, limitations, backlog, and reproducibility hashes are in the
+manuscript evidence package. The IEEE-specific file/result/figure guidance is
+in [`docs/IEEE_EVIDENCE_GUIDE.md`](docs/IEEE_EVIDENCE_GUIDE.md).
+
+Only the verified study-area PDF/SVG is currently exported as a manuscript
+figure. Other requested plots are listed as pending in
+`outputs/paper_2027/manuscript_evidence/figures/FIGURE_REGISTER.csv`; no
+unsupported map or prediction example was fabricated.
+
+The two-corridor 414-segment inventory, full archive, approved mapping,
+independent human validation, Batha forecasting, 2024 validation, and sealed
+2025 testing remain deferred to the second semester. The final evaluation
+protocol was not modified.
+
+## Historical pre-freeze status (13 December 2026)
 
 - The verified paper geometry contains 414 approximately 1 km segments:
   153 on Al-Ahsa–Salwa (152.7227 km) and 261 on Al-Batha–Haradh
