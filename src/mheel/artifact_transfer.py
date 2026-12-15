@@ -7,6 +7,7 @@ imported without silently replacing a different local file.
 """
 from __future__ import annotations
 
+import csv
 import fnmatch
 import hashlib
 import io
@@ -67,13 +68,32 @@ def restriction(path: str) -> str | None:
     return None
 
 
+PATH_KEYS = ("path", "relative_path", "repo_path", "file")
+SIZE_KEYS = ("bytes", "size", "size_bytes", "file_size")
+SHA_KEYS = ("sha256", "sha256sum", "checksum_sha256")
+
+
+def _pick(row: dict, keys: tuple[str, ...], what: str, source: Path):
+    for key in keys:
+        if key in row and str(row[key]).strip() != "":
+            return row[key]
+    raise ValueError(f"{source}: a row has no {what} column (tried {', '.join(keys)})")
+
+
 def load_manifest(path: Path) -> list[Entry]:
-    data = json.loads(Path(path).read_text())
-    rows = data["files"] if isinstance(data, dict) else data
+    """Read a JSON manifest ({"files": [...]}) or a CSV inventory with path, size and SHA-256 columns."""
+    path = Path(path)
+    if path.suffix.lower() == ".csv":
+        with path.open(newline="") as handle:
+            rows = list(csv.DictReader(handle))
+    else:
+        data = json.loads(path.read_text())
+        rows = data["files"] if isinstance(data, dict) else data
     out = []
     for row in rows:
-        size = row.get("bytes", row.get("size"))
-        out.append(Entry(safe_relative(row["path"]), int(size), str(row["sha256"]).lower()))
+        rel = safe_relative(_pick(row, PATH_KEYS, "path", path))
+        size = int(float(_pick(row, SIZE_KEYS, "size", path)))
+        out.append(Entry(rel, size, str(_pick(row, SHA_KEYS, "sha256", path)).strip().lower()))
     return out
 
 

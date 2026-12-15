@@ -75,3 +75,13 @@ def test_manifest_accepts_size_or_bytes(tmp_path):
     path = tmp_path / "m.json"
     path.write_text(json.dumps({"files": [{"path": "a", "size": 3, "sha256": "AB"}, {"path": "b", "bytes": 4, "sha256": "cd"}]}))
     assert load_manifest(path) == [Entry("a", 3, "ab"), Entry("b", 4, "cd")]
+
+
+def test_csv_inventory_with_alternative_column_names(tmp_path):
+    path = tmp_path / "inventory.csv"
+    path.write_text("relative_path,size_bytes,sha256\noutputs/a.json,12,ABC\n")
+    assert load_manifest(path) == [Entry("outputs/a.json", 12, "abc")]
+    bad = tmp_path / "bad.csv"
+    bad.write_text("path,sha256\noutputs/a.json,abc\n")
+    with pytest.raises(ValueError):
+        load_manifest(bad)

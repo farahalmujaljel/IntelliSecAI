@@ -39,6 +39,7 @@ def cmd_build(a) -> int:
         for entry in load_manifest(Path(manifest)):
             expected[entry.path] = entry
             candidates.append(entry.path)
+    candidates += [str(Path(f)) for f in a.file]
     for directory in a.dir:
         base = ROOT / directory
         candidates += [str(p.relative_to(ROOT)) for p in base.rglob("*") if p.is_file() and p.name != ".DS_Store"]
@@ -92,6 +93,7 @@ def main() -> int:
     b.add_argument("--name", required=True)
     b.add_argument("--manifest", action="append", default=[])
     b.add_argument("--dir", action="append", default=[])
+    b.add_argument("--file", action="append", default=[], help="repository-relative file to add")
     b.add_argument("--out-dir", default=str(OUT))
     b.set_defaults(func=cmd_build)
     v = sub.add_parser("verify")
