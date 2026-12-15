@@ -20,6 +20,14 @@ provisional rule; median disjoint-half noise is 0.0 percentage points (p90
 quarters currently rely on flagged processing substitutions. These saturation
 diagnostics reinforce that the mapper is not ready for approval.
 
+The 60 annotation candidates now have deterministic WGS84 representative
+coordinates joined from `data/processed/geometry.gpkg`'s
+`weather_request_points` layer. GIS exports are in
+`outputs/review/target_validation_provisional/annotation_ready/` (GeoJSON and
+KML; QGIS can save the GeoJSON as GeoPackage). The s0151 weather investigation
+confirmed a persistent non-finite ERA5-Land response at its mapped 24.8,50.8
+cell; this is not an ID or join mismatch. No neighboring values were used.
+
 Detailed provisional diagnostics are in
 `outputs/review/target_validation_provisional/detailed_diagnostics/`, with mean
 sand cover 98.137%, 923/1,224 observations at exactly 100%, and mean rule pass
