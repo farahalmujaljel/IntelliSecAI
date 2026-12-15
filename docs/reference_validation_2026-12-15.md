@@ -303,3 +303,64 @@ No real-data forecasting was run: there are no approved targets.
 .venv/bin/mheel research-experiment
 .venv/bin/python scripts/verify_saved_experiment.py outputs/research data/processed/panel.csv outputs/splits/loco_manifest.csv
 ```
+
+## Addendum: the 181-manifest package requested by Farah's device
+
+Farah's device asked for the 181 artifacts of `outputs/review/reference_validation/artifact_manifest.json` as a package.
+
+| Item | Value |
+|---|---|
+| Package | `outputs/transfer/reference_validation_181_2026-12-15.tar.gz` |
+| SHA-256 | `6b111fe096ad5bb6484af1c5339b9ea2ef02e59ab3d05d3cad5aa46ef138501b` (also in `.tar.gz.sha256`) |
+| Files | 116 (1,918,175 bytes unpacked; 1,170,777 bytes compressed) |
+| Manifest | `outputs/transfer/reference_validation_181_2026-12-15.manifest.json`, also inside the archive as `transfer_manifest.json` |
+| Built from | `f366c77` on `work/reference-validation` |
+
+**How the 181 files are handled:**
+- **Packed (103):** these match their original SHA-256 values. They include:
+  - the frozen mapper record, with brightness minimum 0.505116656422615 (reported elsewhere as 0.50512)
+  - development features
+  - the label freeze record and the six sites' `blind_labels.csv` (185 technical labels)
+  - registration, footprint, reference metadata and Sentinel-2 arrays
+  - the site screen
+  - the independent predictions and metrics
+  - the repeatability diagnostics
+- **Excluded (78, 35.1 MB):** the Esri World Imagery exports:
+  - `reference.png`, `registration.png` and `cells_1–4/all.png` for each site
+  - the 36 site-screen previews
+
+  Each is listed in the manifest's `excluded` section with path, size and SHA-256. The Esri licence note for the World Imagery layer says it "is not intended to be used to export tiles for offline". The images can be rebuilt on the receiving device (see `REPRODUCE.md`) and checked against `tiles_sha256` and the excluded checksums. They will be packed if the project confirms that sharing them between team devices is permitted, or after re-export from the World Imagery (for Export) layer.
+- **Added (13):**
+  - `preregistration_evidence.json`
+  - `REPRODUCE.md`
+  - six licence-safe `sites/*/s2_cells.png` maps (candidate cells and technical labels on the Sentinel-2 values, in place of the overlays)
+  - the five files of `mapper_evaluation/technical/`
+
+**Pre-registration evidence** (`scripts/preregistration_evidence.py`, which modifies no frozen file):
+- The threshold is reproduced exactly from the 18 development points alone: Salwa s0050 and Batha s0154, 12 sand and 6 non-sand.
+- The development input matches its recorded SHA-256.
+- All six label files match the freeze record.
+- The scores cite the frozen record's SHA-256.
+- File times order the mapper freeze (18:17 UTC) before the label freeze (18:48) and the predictions (18:49) on 14 December.
+
+The file times are local evidence only. The reproducible evidence is the checksum chain together with the threshold's derivation from development data.
+
+**On Farah's device:**
+
+```bash
+shasum -a 256 -c reference_validation_181_2026-12-15.tar.gz.sha256
+mkdir -p /tmp/rv181 && tar -xzf reference_validation_181_2026-12-15.tar.gz -C /tmp/rv181
+.venv/bin/python scripts/artifact_transfer.py verify /tmp/rv181/reference_validation_181_2026-12-15/transfer_manifest.json --root /tmp/rv181/reference_validation_181_2026-12-15
+.venv/bin/python scripts/artifact_transfer.py import /tmp/rv181/reference_validation_181_2026-12-15/transfer_manifest.json --from /tmp/rv181/reference_validation_181_2026-12-15 --to . --dry-run
+```
+
+`scripts/artifact_transfer.py` comes from this branch. If the branch is not checked out, verify with `shasum -a 256` against the manifest's `files` list.
+
+**Farah's 126-file inventory:** `artifact_transfer.py` now reads CSV inventories with path, size and SHA-256 columns, so her `primary_device_transfer_inventory.csv` can drive `verify` and `import --dry-run` directly here.
+
+**Human-review workflow dry run:**
+- The whole chain (`validate`, `agree`, `finalize`, `unseal`) ran on clearly synthetic sheets (annotators `SYNTHETIC-A/B/C`, random labels) in a scratch copy of the package. The real package has no `results/` folder and no human label.
+- The dry run fixed two bugs: `unseal` did not recognise the technical spelling `non_sand`, and `agree` crashed when given the same sheet twice. It now refuses that, as it refuses two sheets by the same annotator.
+- A CLI round-trip test was added. 70 tests pass.
+
+**Merge concern:** Farah's device reviewed only `1af46ac` and `4fdc8c3`. Merge commit `5bc0a7d` already brings `origin/main` into this branch, so the branch's diff against `main` deletes no file. That commit and the later ones are local until the branch is pushed. The frozen mapper and its labels are unchanged.

@@ -57,11 +57,14 @@ def cmd_validate(a) -> int:
 
 def cmd_agree(a) -> int:
     first, second = read(a.first), read(a.second)
-    checks = {p: validate_sheet(s, package_ids()) for p, s in ((a.first, first), (a.second, second))}
-    if any(c["errors"] for c in checks.values()):
-        print(json.dumps(checks, indent=2))
+    if Path(a.first).resolve() == Path(a.second).resolve():
+        print("the same sheet was given twice; agreement needs two independent people")
         return 1
-    who = [c["counts"]["annotators"] for c in checks.values()]
+    checks = [validate_sheet(s, package_ids()) for s in (first, second)]
+    if any(c["errors"] for c in checks):
+        print(json.dumps(dict(zip((a.first, a.second), checks)), indent=2))
+        return 1
+    who = [c["counts"]["annotators"] for c in checks]
     if who[0] and who[0] == who[1]:
         print("both sheets have the same annotator; agreement needs two independent people")
         return 1
@@ -109,6 +112,8 @@ def cmd_unseal(a) -> int:
     merged = human.merge(key, on="reference_id").merge(
         technical[["cell_id", "binary_label"]].rename(columns={"cell_id": "technical_cell_id", "binary_label": "technical_label"}),
         on="technical_cell_id", how="left")
+    merged["technical_label"] = merged.technical_label.fillna("").str.replace("_", "-")
+    merged["human_label"] = merged.human_label.fillna("").str.lower()
     both = merged[merged.human_label.isin(BINARY) & merged.technical_label.isin(BINARY)]
     result = {
         "cells": len(merged),
@@ -134,7 +139,12 @@ def main() -> int:
     g = sub.add_parser("agree"); g.add_argument("first"); g.add_argument("second"); g.set_defaults(func=cmd_agree)
     f = sub.add_parser("finalize"); f.add_argument("adjudication"); f.set_defaults(func=cmd_finalize)
     u = sub.add_parser("unseal"); u.set_defaults(func=cmd_unseal)
+    ap.add_argument("--package", help="review package folder (default: the reference_validation human_review folder)")
     a = ap.parse_args()
+    if a.package:
+        global PKG, RESULTS
+        PKG = Path(a.package).resolve()
+        RESULTS = PKG / "results"
     return a.func(a)
 
 

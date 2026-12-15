@@ -74,7 +74,7 @@ def human_labels() -> pd.DataFrame:
     if not final.is_file():
         raise SystemExit("no final human labels: run scripts/check_human_review.py finalize first")
     human = pd.read_csv(final, dtype=str)
-    key = pd.read_csv(BASE / "human_review/sealed/key.csv", dtype=str)
+    key = pd.read_csv(BASE / "human_review/sealed/key.csv", dtype=str)[["reference_id", "technical_cell_id"]]
     sheets = pd.read_csv(BASE / "human_review/reviewer/cells.csv", dtype=str)[["reference_id"]]
     merged = human.merge(key, on="reference_id").merge(sheets, on="reference_id")
     merged = merged[merged.human_label.map(normalise).isin(["sand", "non-sand"])].copy()
