@@ -40,12 +40,21 @@ def sand_percent(stacks, masks, inside, rule):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="configs/paper_2027.json")
+    parser.add_argument("--rule-json", help="JSON object or file containing provisional rule parameters")
+    parser.add_argument("--name", default="configured", help="output subdirectory label")
+    parser.add_argument("--quarters", nargs="*", help="only process these quarter labels")
     args = parser.parse_args()
     root = Path.cwd()
     config, _ = load_config(root / args.config)
     rule = config["target"].get("rule_parameters") or {}
+    if args.rule_json:
+        candidate = args.rule_json
+        path = Path(candidate)
+        rule = json.loads(path.read_text() if path.is_file() else candidate)
     buffers = gpd.read_file(root / "data/processed/geometry.gpkg", layer="buffers_200m").set_index("segment_id")
     runs = sorted((root / "outputs/satellite/cog_archive_review/_runs").glob("*/*.json"))
+    if args.quarters:
+        runs = [p for p in runs if p.stem in set(args.quarters)]
     rows = []
     for run_path in runs:
         run = json.loads(run_path.read_text())
@@ -85,7 +94,7 @@ def main():
                            half_abs_diff_pp=None if half_a is None or half_b is None else abs(half_a - half_b))
             rows.append(row)
     frame = pd.DataFrame(rows)
-    output = root / "outputs/review/target_validation_provisional/cog_repeatability"
+    output = root / "outputs/review/target_validation_provisional" / f"cog_repeatability_{args.name}"
     output.mkdir(parents=True, exist_ok=True)
     write_csv(output / "segment_quarter_repeatability.csv", frame.to_dict("records"), list(frame.columns))
     lookup = frame.set_index(["segment_id", "quarter"]).sand_percent.to_dict()
