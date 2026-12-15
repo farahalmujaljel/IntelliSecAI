@@ -79,14 +79,14 @@ class OData:
         nodes = "".join(f"/Nodes({quote(part, safe='')})" for part in parts[parts.index(name):])
         return f"{DOWNLOAD}({UUID(product)}){nodes}/$value"
 
-    def open(self, url, byte_range=None):
+    def open(self, url, byte_range=None, timeout=(15, 90)):
         for attempt in range(3):
             self.authenticate()
             headers = {"Authorization": f"Bearer {self.token}", "Accept-Encoding": "identity"}
             if byte_range:
                 headers["Range"] = byte_range
             try:
-                response = requests.get(url, headers=headers, stream=True, timeout=(15, 90))
+                response = requests.get(url, headers=headers, stream=True, timeout=timeout)
             except (requests.ConnectionError, requests.Timeout):
                 if attempt == 2:
                     raise ODataError("download connection failed") from None
