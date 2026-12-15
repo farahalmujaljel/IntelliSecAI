@@ -264,3 +264,43 @@ These labels are development data and are never scored as evaluation.
 - `illumination_candidates.py`, after adding the quarters and reading B02 for the subset
 
 **For Farah to check.** `origin/integration/reference-validation` adds two entries, `configs/configs` and `data/data`. They look like accidental self-links and should probably be removed before integration.
+
+## 9. Addendum: primary-device import and the CDSE native request
+
+**Primary-device package imported.**
+- **The package:** `~/Downloads/primary_device_transfer.tar.gz`, 397,689 bytes, SHA-256 `b9734381797795a4e807fefb0c572ac61f6d42e1cc1bb0d7d8826ecf27155bde`.
+- **Checks before import:** it was listed, then extracted into a scratch folder. It has no absolute paths, `..` entries or links, and holds 71 regular files including `manifest.json`.
+- **Manifest count:** the manifest says `file_count` 83, but 13 paths are listed twice with identical size and checksum, so it describes 70 unique files. All 70 are present and match.
+- **Excluded files:** `restricted_excluded` is 43. 83 + 43 matches the reported 126-file inventory, so the inventory also counts the duplicates. The package carries no list of the 43 excluded files, so they can't be reconciled path by path.
+- **Import:** a dry run found 0 conflicts. All files were imported to their repository-relative paths and verified in place; the log is `outputs/transfer/import_log.jsonl`.
+- **What arrived:**
+  - the s0010 targeted two-class screen, including `final_blind_review.csv`
+  - the s0020 and s0120 fresh assessments
+  - the Salwa s0030 candidate packet
+  - the Batha landmark and sand-front screens
+  - the exploratory logistic model with its `run.json`
+  - `data/raw/annotations/review_packets/`
+- **Logistic model:** the file's SHA-256 (`07e37084…6b017b`) equals `pooled_model_sha256` in its `run.json`. It was not loaded.
+
+**CDSE native product.** Farah asked for B04, B08 and B11 of product `8eccec5e-b636-4394-a876-fd626c2fb46b`.
+- **Identity from the public catalogue:**
+  - name `S2A_MSIL2A_20230701T071621_N0510_R006_T39RUJ_20240912T232057.SAFE`
+  - processor version 05.10, Sentinel-2A, relative orbit 6, tile 39RUJ, acquisition 2023-07-01T07:16:21.024Z, online
+- **Asset sizes from the node listing**, which match the request:
+  - B04_10m: 114,272,532 bytes
+  - B08_10m: 114,432,011 bytes
+  - B11_20m: 30,065,359 bytes
+  - MTD_MSIL2A.xml: 55,196 bytes
+  - MTD_TL.xml: 463,028 bytes
+- **Blocked:** file bodies return HTTP 401 without a login, and this device has no CDSE credentials (no `CDSE_USERNAME`, no Keychain item `mheel-cdse`).
+- **Ready to run:** `scripts/fetch_native_product.py`, once this device's own account is configured. It:
+  - refuses any catalogue mismatch
+  - downloads only the listed assets, in 16 MiB ranged pieces that resume after a stall
+  - checks size, JP2 signature, CRS, geotransform, resolution and the `PROCESSING_BASELINE` in the product metadata
+  - writes `data/raw/satellite/odata/<UUID>/native_manifest.json` with per-file SHA-256
+
+```bash
+.venv/bin/python scripts/fetch_native_product.py 8eccec5e-b636-4394-a876-fd626c2fb46b \
+  --name S2A_MSIL2A_20230701T071621_N0510_R006_T39RUJ_20240912T232057.SAFE \
+  --baseline 05.10 --bands B04_10m B08_10m B11_20m
+```
